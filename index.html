@@ -1,0 +1,2041 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ButtonPin — Visual Step Stickers for Any Appliance Panel</title>
+<style>
+:root {
+--bg: #f4f6f9; --surface: #ffffff; --surface-soft: #f8fafc;
+--ink: #0f172a; --ink-muted: #475569; --ink-subtle: #64748b;
+--border: #e2e8f0; --border-strong: #cbd5e1;
+--accent: #f97316; --accent-dark: #ea580c; --accent-soft: #fff7ed; --accent-border: #fed7aa;
+--blue: #2563eb; --blue-soft: #eff6ff;
+--green: #16a34a; --green-soft: #f0fdf4;
+--red: #dc2626; --red-soft: #fef2f2;
+--radius: 14px; --radius-sm: 10px;
+--shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+background: var(--bg); color: var(--ink); line-height: 1.5; min-height: 100vh; overflow-x: hidden;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+/* Header */
+.topbar { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 40; }
+.topbar-inner { max-width: 1400px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-logo {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: linear-gradient(135deg, #f97316, #ea580c); color: #fff;
+  display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px;
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35); flex-shrink: 0;
+}
+.brand-text { min-width: 0; }
+.brand-text h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.brand-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); border: 1px solid var(--accent-border); }
+.brand-text p { font-size: 12.5px; color: var(--ink-muted); }
+.topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Non-overlapping Toast in sticky header */
+.toast-dock { display: flex; align-items: center; justify-content: center; flex: 1 1 200px; min-height: 0; pointer-events: none; }
+.toast {
+  background: #0f172a; color: #fff; padding: 7px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 650;
+  border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+  opacity: 0; transform: translateY(-6px) scale(0.97); transition: opacity 0.2s ease, transform 0.2s ease;
+  max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; visibility: hidden;
+}
+.toast.show { opacity: 1; transform: translateY(0) scale(1); visibility: visible; }
+
+.pill-status {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+  min-height: 40px; padding: 6px 12px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--border); color: var(--ink-muted);
+}
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; flex-shrink: 0; }
+.status-dot.live { background: var(--green); box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18); }
+.status-dot.demo { background: var(--accent); box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2); }
+
+/* Buttons (all desktop toolbar & card buttons >= 40px) */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 40px; padding: 9px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--ink); font-weight: 650; font-size: 13.5px;
+  cursor: pointer; transition: all 0.15s ease; white-space: nowrap; max-width: 100%;
+}
+.btn:hover:not(:disabled) { background: var(--surface-soft); border-color: #94a3b8; transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:disabled { opacity: 0.52; cursor: not-allowed; }
+.btn-primary { background: linear-gradient(135deg, #f97316, #ea580c); color: #fff; border-color: #ea580c; box-shadow: 0 4px 14px rgba(234, 88, 12, 0.28); }
+.btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #ea580c, #c2410c); border-color: #c2410c; }
+.btn-blue { background: var(--blue); color: #fff; border-color: var(--blue); }
+.btn-blue:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; }
+.btn-green { background: var(--green); color: #fff; border-color: var(--green); }
+.btn-green:hover:not(:disabled) { background: #15803d; border-color: #15803d; }
+.btn-soft { background: var(--accent-soft); color: var(--accent-dark); border-color: var(--accent-border); }
+.btn-soft:hover:not(:disabled) { background: #ffedd5; border-color: #fdba74; }
+.btn-sm { min-height: 40px; min-width: 40px; padding: 8px 13px; font-size: 13px; border-radius: 9px; }
+.btn-lg { min-height: 46px; padding: 12px 20px; font-size: 16px; border-radius: 12px; }
+.btn-active { background: var(--ink) !important; color: #fff !important; border-color: var(--ink) !important; }
+
+/* Layout */
+.workspace { max-width: 1400px; margin: 0 auto; padding: 18px 20px 40px; display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 20px; align-items: start; }
+.sidebar, .stage-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; min-width: 0; overflow: hidden; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.card-title { font-size: 14.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.card-head-actions { display: flex; gap: 8px; flex-wrap: wrap; max-width: 100%; }
+.step-num-chip { width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+/* Presets */
+.preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.preset-btn {
+  border: 1.5px solid var(--border); background: var(--surface-soft); border-radius: 11px;
+  padding: 10px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; transition: all 0.15s ease;
+}
+.preset-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+.preset-btn.selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.2); }
+.preset-icon { font-size: 22px; line-height: 1.2; }
+.preset-name { font-size: 12px; font-weight: 700; color: var(--ink); }
+.preset-sub { font-size: 10.5px; color: var(--ink-subtle); line-height: 1.25; }
+
+/* Upload & Forms */
+.dropzone { border: 2px dashed var(--border-strong); border-radius: 12px; background: var(--surface-soft); padding: 16px 12px; text-align: center; cursor: pointer; transition: all 0.15s ease; position: relative; }
+.dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+.dropzone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.dropzone-title { font-size: 13.5px; font-weight: 700; color: var(--ink); margin-bottom: 3px; }
+.dropzone-sub { font-size: 12px; color: var(--ink-subtle); }
+.field { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.field label { font-size: 12.5px; font-weight: 700; color: var(--ink-muted); display: flex; justify-content: space-between; align-items: center; }
+.input, .textarea, .select { width: 100%; border: 1.5px solid var(--border-strong); border-radius: 10px; padding: 9px 12px; background: #fff; font-size: 14px; transition: border-color 0.15s, box-shadow 0.15s; min-height: 40px; }
+.input:focus, .textarea:focus, .select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.16); }
+.textarea { resize: vertical; min-height: 66px; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.quick-chip {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 40px; padding: 8px 13px; font-size: 12.5px; font-weight: 600; line-height: 1.25;
+  border-radius: 999px; border: 1px solid var(--border-strong);
+  background: var(--surface-soft); color: var(--ink-muted); cursor: pointer; transition: all 0.15s;
+  text-align: center;
+}
+.quick-chip:hover { border-color: var(--accent); color: var(--accent-dark); background: var(--accent-soft); }
+.key-row { display: flex; gap: 6px; }
+.key-hint { font-size: 11.5px; color: var(--ink-subtle); margin-top: 8px; line-height: 1.45; }
+.key-hint a { color: var(--blue); text-decoration: none; font-weight: 600; }
+.key-hint a:hover { text-decoration: underline; }
+.alert { border-radius: 10px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; margin-top: 10px; display: none; }
+.alert.show { display: block; }
+.alert-error { background: var(--red-soft); color: #991b1b; border: 1px solid #fecaca; }
+.alert-info { background: var(--blue-soft); color: #1e40af; border: 1px solid #bfdbfe; }
+
+/* Stage */
+.stage-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.mode-tabs { display: inline-flex; background: var(--surface-soft); border: 1px solid var(--border); padding: 4px; border-radius: 11px; gap: 4px; max-width: 100%; }
+.mode-tab {
+  border: none; background: transparent; min-height: 40px; padding: 8px 14px; border-radius: 8px;
+  font-size: 13.5px; font-weight: 700; color: var(--ink-muted); cursor: pointer;
+  transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+}
+.mode-tab.active { background: var(--ink); color: #fff; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2); }
+.stage-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.export-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.canvas-shell {
+  position: relative; background: #0f172a; border-radius: 14px; overflow: hidden;
+  border: 1px solid #1e293b; display: flex; align-items: center; justify-content: center;
+  user-select: none; -webkit-user-select: none;
+}
+#panelCanvas { display: block; width: 100%; height: auto; touch-action: none; cursor: default; }
+
+.canvas-tip-bar {
+  margin-top: 10px; padding: 8px 12px; border-radius: 10px;
+  background: var(--surface-soft); border: 1px solid var(--border); color: var(--ink-muted);
+  font-size: 12.5px; font-weight: 600; line-height: 1.45; display: flex; align-items: center; gap: 7px;
+}
+
+.canvas-overlay-loading {
+  position: absolute; inset: 0; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(4px);
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  color: #fff; gap: 12px; z-index: 10; padding: 20px; text-align: center;
+}
+.canvas-overlay-loading.show { display: flex; }
+.spinner { width: 42px; height: 42px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, 0.22); border-top-color: #f97316; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.canvas-options { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 13px; color: var(--ink-muted); }
+.checkbox-inline { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-weight: 600; min-height: 36px; }
+
+/* Practice Mode */
+.practice-card { display: none; background: #0f172a; color: #fff; border-radius: 16px; padding: 22px 24px; border: 2px solid #f97316; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22); }
+.practice-card.show { display: block; }
+.practice-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.practice-progress-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.prog-dot { min-width: 40px; height: 40px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.08); color: #cbd5e1; font-weight: 800; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; }
+.prog-dot.active { background: #f97316; border-color: #fde047; color: #fff; transform: scale(1.1); box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.35); }
+.prog-dot.done { background: #16a34a; border-color: #86efac; color: #fff; }
+.practice-body { display: flex; flex-direction: column; gap: 12px; }
+.practice-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.practice-step-badge { background: #f97316; color: #fff; font-weight: 900; font-size: 18px; padding: 4px 14px; border-radius: 999px; }
+.practice-action-pill { background: #fef08a; color: #713f12; font-weight: 900; font-size: 17px; padding: 4px 14px; border-radius: 999px; }
+.practice-button-name { font-size: 28px; font-weight: 900; line-height: 1.25; color: #fff; }
+.practice-instruction { font-size: 22px; line-height: 1.5; color: #f1f5f9; font-weight: 600; }
+.practice-tip { font-size: 16px; color: #fde68a; background: rgba(250, 204, 21, 0.12); border-left: 4px solid #facc15; padding: 10px 14px; border-radius: 8px; }
+.practice-feedback { font-size: 15px; font-weight: 700; color: #86efac; min-height: 22px; }
+.practice-controls { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.14); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.practice-nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tts-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13.5px; color: #cbd5e1; }
+.tts-box input[type="range"] { width: 96px; accent-color: #f97316; }
+
+/* Step Editor (40px x 40px 2x2 tools on desktop; 44px row on mobile) */
+.steps-list { display: flex; flex-direction: column; gap: 10px; }
+.step-item { border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surface-soft); display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: start; transition: border-color 0.15s, background 0.15s; }
+.step-item.active-card { border-color: var(--accent); background: var(--accent-soft); }
+.step-circle { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 900; font-size: 17px; border: none; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(249, 115, 22, 0.3); cursor: pointer; }
+.step-fields { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.step-inline-row { display: grid; grid-template-columns: minmax(0, 1fr) 156px; gap: 8px; }
+.step-mini-input, .step-mini-textarea { border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 10px; font-size: 13.5px; line-height: 1.45; background: #fff; width: 100%; min-height: 40px; }
+.step-mini-input.bold { font-weight: 700; }
+.step-mini-textarea { resize: none; overflow: hidden; display: block; word-break: break-word; }
+.step-mini-input:focus, .step-mini-textarea:focus { outline: none; border-color: var(--accent); }
+.step-item-tools { display: grid; grid-template-columns: repeat(2, 40px); gap: 6px; }
+.icon-btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; border-radius: 9px; border: 1px solid var(--border-strong); background: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; transition: all 0.12s; }
+.icon-btn:hover { background: var(--surface-soft); border-color: var(--ink-subtle); }
+.icon-btn.danger:hover { background: var(--red-soft); border-color: #fca5a5; color: var(--red); }
+
+@media (max-width: 1120px) {
+  .toast-dock { order: 3; flex: 1 0 100%; height: 0; overflow: hidden; transition: height 0.2s ease, margin-top 0.2s ease; }
+  .toast-dock.has-toast { height: 36px; margin-top: 2px; }
+}
+@media (max-width: 980px) { .workspace { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  .topbar-inner { padding: 10px 12px; gap: 8px; }
+  .workspace { padding: 10px 10px 36px; gap: 12px; }
+  .card { padding: 12px; border-radius: 12px; }
+  .mode-tabs { width: 100%; }
+  .mode-tab { flex: 1; justify-content: center; padding: 8px 8px; font-size: 12.5px; }
+  /* Keep clean margins around mobile canvas */
+  #stageCard .canvas-shell { margin: 0; width: 100%; border-radius: 12px; }
+  .canvas-tip-bar { margin-top: 10px; padding: 7px 10px; font-size: 11.5px; }
+  .card-head { align-items: flex-start; }
+  .card-head-actions { width: 100%; }
+  #enterPracticeQuickBtn { width: 100%; white-space: normal; text-align: center; padding: 8px 12px; }
+  .step-item { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; padding: 11px; }
+  .step-circle { width: 36px; height: 36px; font-size: 15px; }
+  .step-inline-row { grid-template-columns: 1fr; }
+  .step-item-tools { grid-column: 1 / -1; display: flex; flex-direction: row; justify-content: flex-end; gap: 10px; padding-top: 8px; border-top: 1px dashed var(--border); }
+  .icon-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 17px; border-radius: 10px; }
+  .step-mini-input, .step-mini-textarea { font-size: 14px; padding: 8px 10px; }
+  .practice-card { padding: 18px 14px; }
+  .practice-button-name { font-size: 23px; }
+  .practice-instruction { font-size: 19px; }
+}</style>
+</head>
+<body>
+<header class="topbar">
+<div class="topbar-inner">
+<div class="brand">
+<div class="brand-logo">①</div>
+<div class="brand-text">
+<h1><span>ButtonPin</span><span class="brand-badge" data-i18n="badge">Zero-Backend • Local-First</span></h1>
+<p data-i18n="tagline">Snap any confusing appliance panel → instant glowing ①②③ arrows, slow voice practice &amp; printable guide card</p>
+</div>
+</div>
+<div class="toast-dock" id="toastDock" aria-live="polite"><div class="toast" id="toast" role="status"></div></div>
+<div class="topbar-actions">
+<span class="pill-status" id="apiStatusPill"><span class="status-dot demo" id="apiStatusDot"></span><span id="apiStatusText">Demo Mode (No Key Needed)</span></span>
+<button class="btn btn-sm" id="langToggleBtn" type="button">🌐 中文 / EN</button>
+</div>
+</div>
+</header>
+
+<main class="workspace">
+<aside class="sidebar">
+<section class="card">
+<div class="card-head">
+<div class="card-title"><span class="step-num-chip">★</span><span data-i18n="demoTitle">Instant No-Key Demo Panels</span></div>
+      <span style="font-size: 11.5px; color: var(--ink-subtle);" data-i18n="demoHint">Click to try</span>
+    </div>
+    <div class="preset-grid">
+      <button class="preset-btn selected" type="button" data-preset="washer"><span class="preset-icon">🧺</span><span class="preset-name" data-i18n="presetWasher">Washer</span><span class="preset-sub" data-i18n="presetWasherSub">Spin dry only</span></button>
+      <button class="preset-btn" type="button" data-preset="ac"><span class="preset-icon">❄️</span><span class="preset-name" data-i18n="presetAC">AC Remote</span><span class="preset-sub" data-i18n="presetACSub">26°C sleep mode</span></button>
+      <button class="preset-btn" type="button" data-preset="microwave"><span class="preset-icon">🍲</span><span class="preset-name" data-i18n="presetMicro">Microwave</span><span class="preset-sub" data-i18n="presetMicroSub">Defrost meat 5m</span></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title"><span class="step-num-chip">1</span><span data-i18n="uploadCardTitle">Appliance Photo &amp; Goal</span></div>
+    </div>
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="photoInput" accept="image/*" />
+      <div class="dropzone-title" data-i18n="dropTitle">📷 Upload or Drop Panel Photo</div>
+      <div class="dropzone-sub" data-i18n="dropSub">Washer, AC remote, microwave, dryer, lab panel...</div>
+    </div>
+    <div class="field">
+      <label for="goalInput"><span data-i18n="goalLabel">What do you want to do?</span></label>
+      <textarea id="goalInput" class="textarea" placeholder="e.g., Spin dry only without washing, or set AC to 26°C quiet sleep mode"></textarea>
+      <div class="chip-row" id="goalChips"></div>
+    </div>
+    <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+      <button class="btn btn-primary btn-lg" id="generateBtn" type="button" style="width: 100%;">
+        <span>✨</span><span id="generateBtnLabel" data-i18n="generateBtn">Generate Visual Pin Guide</span>
+      </button>
+    </div>
+    <div class="alert alert-error" id="errorBox"></div>
+    <div class="alert alert-info" id="infoBox"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title"><span class="step-num-chip">🔑</span><span data-i18n="byokTitle">Gemini Flash Vision (BYOK)</span></div>
+      <button class="btn btn-sm" id="clearKeyBtn" type="button" data-i18n="clearKey">Clear</button>
+    </div>
+    <div class="field" style="margin-top: 0;">
+      <label for="apiKeyInput"><span data-i18n="apiKeyLabel">Gemini API Key (saved only in localStorage)</span></label>
+      <div class="key-row">
+        <input type="password" id="apiKeyInput" class="input" placeholder="AIzaSy..." autocomplete="off" />
+        <button class="btn btn-sm" id="toggleKeyVisBtn" type="button" title="Show/Hide">👁</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="modelSelect"><span data-i18n="modelLabel">Vision Model</span></label>
+      <select id="modelSelect" class="select">
+        <option value="gemini-2.5-flash" data-i18n="modelRecOption">gemini-2.5-flash (Recommended)</option>
+        <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+        <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+        <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+      </select>
+    </div>
+    <p class="key-hint" data-i18n="keyPrivacyHtml">🔒 Zero backend. Your key stays strictly in <code>localStorage</code> and talks directly to Google Gemini API. Need a free key? <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get one at Google AI Studio ↗</a>. No key? Try any preset above or add/drag pins manually!</p>
+  </section>
+</aside>
+
+<section class="stage-col">
+  <div class="card" id="stageCard">
+    <div class="stage-toolbar" style="margin-bottom: 12px;">
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="tabEdit" type="button"><span>🎯</span><span data-i18n="tabEdit">Edit &amp; Drag Pins</span></button>
+        <button class="mode-tab" id="tabPractice" type="button"><span>🔊</span><span data-i18n="tabPractice">Large-Print Practice</span></button>
+      </div>
+      <div class="stage-actions">
+        <button class="btn btn-sm" id="addPinModeBtn" type="button"><span>＋</span><span data-i18n="addPinBtn">Add Pin</span></button>
+        <div class="export-group">
+          <button class="btn btn-green btn-sm" id="exportCardBtn" type="button"><span>⬇</span><span data-i18n="exportCardBtn">Export Guide Card PNG</span></button>
+          <button class="btn btn-sm" id="exportPhotoBtn" type="button" title="Annotated photo only"><span>🖼</span><span data-i18n="exportPhotoBtn">Photo Only</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="canvas-shell" id="canvasShell">
+      <canvas id="panelCanvas"></canvas>
+      <div class="canvas-overlay-loading" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div style="font-weight: 800; font-size: 16px;" id="loadingText">Analyzing buttons with Gemini Vision...</div>
+        <div style="font-size: 12.5px; color: #cbd5e1;" id="loadingSub">Locating icons and building elder-friendly steps</div>
+      </div>
+    </div>
+
+    <div class="canvas-tip-bar" id="canvasBanner">💡 Tip: Drag any glowing ① ② ③ pin directly on the photo to fine-tune its exact position</div>
+
+    <div class="canvas-options">
+      <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+        <label class="checkbox-inline"><input type="checkbox" id="showArrowsCheck" checked /><span data-i18n="optArrows">Show ①→② Arrows</span></label>
+        <label class="checkbox-inline"><input type="checkbox" id="showTagsCheck" checked /><span data-i18n="optTags">Show Button Labels</span></label>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <button class="btn btn-sm" id="speakAllBtn" type="button"><span>🔊</span><span data-i18n="speakAllBtn">Read All Steps</span></button>
+        <button class="btn btn-sm" id="stopSpeakBtn" type="button" style="display: none;"><span>⏹</span><span data-i18n="stopSpeakBtn">Stop</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="practice-card" id="practiceCard">
+    <div class="practice-top">
+      <div class="practice-progress-pills" id="practiceDots"></div>
+      <div class="tts-box">
+        <label class="checkbox-inline" style="color: #e2e8f0;"><input type="checkbox" id="autoSpeakCheck" checked /><span data-i18n="autoSpeak">Auto-read</span></label>
+        <span data-i18n="voiceSpeed">Speed:</span>
+        <input type="range" id="ttsRateSlider" min="0.55" max="1.15" step="0.05" value="0.78" />
+        <span id="ttsRateLabel" style="font-weight: 800; min-width: 38px;">0.78x</span>
+      </div>
+    </div>
+    <div class="practice-body">
+      <div class="practice-meta">
+        <span class="practice-step-badge" id="practiceStepBadge">Step 1 / 4</span>
+        <span class="practice-action-pill" id="practiceActionPill">Press Once</span>
+      </div>
+      <div class="practice-button-name" id="practiceButtonName">Power Button</div>
+      <div class="practice-instruction" id="practiceInstruction">Press the power icon once until the screen lights up.</div>
+      <div class="practice-tip" id="practiceTip" style="display: none;"></div>
+      <div class="practice-feedback" id="practiceFeedback"></div>
+    </div>
+    <div class="practice-controls">
+      <div class="practice-nav">
+        <button class="btn btn-lg" id="prevStepBtn" type="button">← <span data-i18n="prevBtn">Previous</span></button>
+        <button class="btn btn-primary btn-lg" id="nextStepBtn" type="button"><span data-i18n="nextBtn">Next Step</span> →</button>
+      </div>
+      <div class="practice-nav">
+        <button class="btn btn-blue btn-lg" id="readCurrentBtn" type="button"><span>🔊</span><span data-i18n="readStepBtn">Read Aloud (Slow)</span></button>
+        <button class="btn btn-sm" id="restartPracticeBtn" type="button" data-i18n="restartBtn">Restart</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="stepsEditorCard">
+    <div class="card-head">
+      <div class="card-title">
+        <span class="step-num-chip">2</span>
+        <span data-i18n="stepsCardTitle">Step Sequence &amp; Instructions</span>
+        <span style="font-size: 12px; font-weight: 600; color: var(--ink-subtle);" id="stepCountBadge">(4 steps)</span>
+      </div>
+      <div class="card-head-actions">
+        <button class="btn btn-soft btn-sm" id="enterPracticeQuickBtn" type="button"><span>▶</span><span data-i18n="startPracticeQuick">Start Large-Print Practice</span></button>
+      </div>
+    </div>
+    <div class="steps-list" id="stepsList"></div>
+  </div>
+</section>  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* 1. I18N */
+      const I18N = {
+        en: {
+          pageTitle: "ButtonPin — Visual Step Stickers for Any Appliance Panel",
+          badge: "Zero-Backend • Local-First",
+          tagline: "Snap any confusing appliance panel → instant glowing ①②③ arrows, slow voice practice & printable guide card",
+          demoTitle: "Instant No-Key Demo Panels", demoHint: "Click to try",
+          presetWasher: "Washer", presetWasherSub: "Spin dry only",
+          presetAC: "AC Remote", presetACSub: "26°C sleep mode",
+          presetMicro: "Microwave", presetMicroSub: "Defrost meat 5m",
+          uploadCardTitle: "Appliance Photo & Goal",
+          dropTitle: "📷 Upload or Drop Panel Photo", dropSub: "Washer, AC remote, microwave, dryer, lab panel...",
+          goalLabel: "What do you want to do?",
+          goalPlaceholder: "e.g., Spin dry only without washing, or set AC to 26°C sleep mode",
+          generateBtn: "Generate Visual Pin Guide", generateDemoBtn: "Run Instant Demo Guide",
+          byokTitle: "Gemini Flash Vision (BYOK)", clearKey: "Clear",
+          apiKeyLabel: "Gemini API Key (saved only in localStorage)", modelLabel: "Vision Model",
+          modelRecOption: "gemini-2.5-flash (Recommended)",
+          keyPrivacyHtml: '🔒 Zero backend. Your key stays strictly in <code>localStorage</code> and calls Google Gemini directly. Need a free key? <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get one at Google AI Studio ↗</a>. No key? Try any preset above or add/drag pins manually!',
+          tabEdit: "Edit & Drag Pins", tabPractice: "Large-Print Practice",
+          addPinBtn: "Add Pin", addPinBtnActive: "Click Photo to Place...",
+          exportCardBtn: "Export Guide Card PNG", exportPhotoBtn: "Photo Only",
+          exportPhotoTitle: "Annotated photo only", toggleKeyVisTitle: "Show/Hide API key",
+          optArrows: "Show ①→② Arrows", optTags: "Show Button Labels",
+          speakAllBtn: "Read All Steps", stopSpeakBtn: "Stop",
+          autoSpeak: "Auto-read", voiceSpeed: "Speed:",
+          prevBtn: "Previous", nextBtn: "Next Step", finishBtn: "Finish ✓",
+          readStepBtn: "Read Aloud (Slow)", restartBtn: "Restart",
+          stepsCardTitle: "Step Sequence & Instructions", startPracticeQuick: "Start Large-Print Practice",
+          statusLive: "BYOK Live • Gemini Vision Ready", statusDemo: "Demo Mode (No Key Needed)",
+          bannerEdit: "💡 Tip: Drag any glowing ① ② ③ pin directly on the photo to fine-tune its exact position",
+          bannerAdd: "➕ Add Pin Mode: Click anywhere on the appliance photo to drop a new numbered pin",
+          bannerPractice: "👆 Practice Mode: Tap the glowing pulsing button on the photo (or click Next Step)",
+          loadingVision: "Analyzing panel with Gemini Flash Vision...",
+          loadingVisionSub: "Locating exact button icons and writing clear step-by-step instructions",
+          loadingDemo: "Generating preset visual pin guide...",
+          loadingDemoSub: "Mapping button coordinates & building large-print instructions",
+          stepOf: (cur, total) => `Step ${cur} of ${total}`,
+          stepsCount: (n) => `(${n} ${n === 1 ? "step" : "steps"})`,
+          labelPlaceholder: "Button name", actionPlaceholder: "Action (e.g. Press once)", instrPlaceholder: "Plain step instruction...",
+          toolHighlight: "Highlight & read step", toolSpeak: "Read aloud", toolMoveUp: "Move up", toolMoveDown: "Move down", toolRemove: "Remove pin",
+          tapCorrect: (num) => `✓ Great! You tapped button #${num}. Moving to next step...`,
+          tapDone: "🎉 All steps complete! You're ready to operate the real appliance.",
+          tapHint: (num, name) => `Look for the glowing pulsing circle #${num} (${name}) and tap it!`,
+          allDoneTitle: "All Steps Completed!",
+          allDoneDesc: "Great job! You practiced every button in the right order. Tap Restart anytime to review.",
+          needKeyForCustom: "No Gemini API key detected for your custom photo. Paste a free Gemini key on the left for automatic AI button detection — or click \"+ Add Pin\" above to place numbered pins manually right now!",
+          needGoal: "Please enter what you want the appliance to do first.",
+          exportedCard: "Exported full printable Guide Card PNG!", exportedPhoto: "Exported annotated photo PNG!",
+          keyCleared: "Gemini API key removed from localStorage.", keySaved: "Gemini API key saved locally in browser.",
+          demoLoaded: (name) => `Loaded demo preset: ${name}`,
+          photoLoaded: "Custom panel photo loaded! Enter your goal and click Generate.",
+          pinAdded: (n) => `Added Pin #${n}. Drag it anywhere to align.`,
+          noSteps: "No steps yet. Load a preset, generate with Gemini, or click \"+ Add Pin\" to place buttons manually.",
+          ttsUnsupported: "Speech synthesis is not supported in this browser.",
+          exportDefaultGoal: "Appliance Visual Guide",
+          exportHeaderSub: "ButtonPin Visual Sticker Guide • Follow numbered arrows in order",
+          exportFooter: "Created locally with ButtonPin (Zero-Backend) • Ready to print or share on WeChat / Messages",
+          apiErrorPrefix: "Gemini API Error: ", fileReadError: "Could not read image file.", fileFormatError: "Unsupported image format.",
+          demoSuccessNote: "Running built-in Demo Mode (no API key needed). Drag any pin to fine-tune, try Large-Print Practice, or paste a free Gemini key to scan your own photo!",
+          aiSuccessNote: (n, model) => `Gemini (${model}) located ${n} buttons! Drag any pin to micro-adjust if needed.`,
+          chips: ["Spin dry only (no wash)", "Quick 15-min cold wash", "Set AC to 26°C sleep mode", "Defrost frozen meat 5 min"],
+          newPinLabel: (n) => `Button ${n}`, newPinAction: "Press once", newPinInstr: "Tap this button once firmly."
+        },
+        zh: {
+          pageTitle: "ButtonPin — 家电面板发光指路贴",
+          badge: "零后端 • 纯本地运行",
+          tagline: "拍一张看不懂的家电面板照 → 5秒标出发光 ①②③ 大箭头、大字慢速语音演练 & 一键导出微信指路图",
+          demoTitle: "免 Key 预设演示面板", demoHint: "点选即试",
+          presetWasher: "滚筒洗衣机", presetWasherSub: "只要单脱水",
+          presetAC: "空调遥控器", presetACSub: "26度睡眠模式",
+          presetMicro: "微波炉面板", presetMicroSub: "解冻冻肉5分钟",
+          uploadCardTitle: "上传面板照片 & 想干嘛",
+          dropTitle: "📷 点击上传或拖拽家电面板照", dropSub: "洗衣机、空调遥控器、微波炉、宿舍烘干机、仪器面板...",
+          goalLabel: "你想让这台机器干什么？",
+          goalPlaceholder: "例如：只要单脱水不要洗，或把空调调到26度静音睡眠模式",
+          generateBtn: "生成发光指路贴", generateDemoBtn: "运行预设演示流程",
+          byokTitle: "Gemini Flash 识图密钥 (BYOK)", clearKey: "清除",
+          apiKeyLabel: "Gemini API Key（仅存本机 localStorage）", modelLabel: "多模态识图模型",
+          modelRecOption:"gemini-2.5-flash（推荐）",
+keyPrivacyHtml: '🔒 零后端架构，密钥仅保存在浏览器 <code>localStorage</code>，直连 Google Gemini 接口。没有密钥？<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">去 Google AI Studio 免费申请 ↗</a>。没填 Key 也可直接试上方演示面板或手动加点！',
+tabEdit:"编辑与拖动标点", tabPractice:"大字语音演练模式",
+addPinBtn:"手动加标点", addPinBtnActive:"点击照片放置标点...",
+exportCardBtn:"导出带注释指路长图 PNG", exportPhotoBtn:"仅导出标注图",
+exportPhotoTitle:"仅导出带标注的面板图片", toggleKeyVisTitle:"显示 / 隐藏密钥",
+optArrows:"显示 ①→② 指引箭头", optTags:"显示按键标签",
+speakAllBtn:"慢速朗读全部步骤", stopSpeakBtn:"停止朗读",
+autoSpeak:"切步自动读", voiceSpeed:"语速：",
+prevBtn:"上一步", nextBtn:"下一步", finishBtn:"演练完成 ✓",
+readStepBtn:"慢速朗读这一步", restartBtn:"重新演练",
+stepsCardTitle:"按键顺序与大白话步骤", startPracticeQuick:"进入大字演练模式",
+statusLive:"BYOK 已就绪 • Gemini 识图模式", statusDemo:"演示模式（无需 API Key）",
+bannerEdit:"💡 提示：直接在照片上按住并拖动任意 ① ② ③ 标点，即可丝滑微调位置",
+bannerAdd:"➕ 加点模式：点击家电照片上的任意按键位置，立刻放置新标号",
+bannerPractice:"👆 演练模式：请直接点击照片上发光闪烁的圆圈按键（或点下方“下一步”）",
+loadingVision:"正在调用 Gemini Flash Vision 识别按键位置...",
+loadingVisionSub:"自动定位面板图标并生成爸妈看得懂的大白话步骤",
+loadingDemo:"正在生成预设演示指路贴...",
+loadingDemoSub:"匹配按键坐标并构建大字步骤卡",
+stepOf: (cur, total) => `第 ${cur} 步 / 共 ${total} 步`,
+stepsCount: (n) => `（共 ${n} 步）`,
+labelPlaceholder:"按键名称", actionPlaceholder:"动作（如：按1下 / 长按3秒）", instrPlaceholder:"通俗易懂的操作说明...",
+toolHighlight:"高亮并朗读这一步", toolSpeak:"朗读这一步", toolMoveUp:"上移一步", toolMoveDown:"下移一步", toolRemove:"删除此标点",
+tapCorrect: (num) => `✓ 点对啦！第 ${num} 步已完成，准备进入下一步...`,
+tapDone:"🎉 全部步骤演练完成！现在去按真机器也没问题啦。",
+tapHint: (num, name) => `再找找看：请点照片上正在发光闪烁的圆圈 ${num}（${name}）哦！`,
+allDoneTitle:"全部演练完成！",
+allDoneDesc:"太棒了，每一步按键顺序都走通了。随时可以点“重新演练”再练一遍。",
+needKeyForCustom:"你上传了自己的照片，但还没有填 Gemini API Key。请在左侧粘贴免费 Gemini Key 自动识图定位，或直接点上方「+ 手动加标点」自己点选按键位置！",
+needGoal:"请先输入你想让家电执行什么操作。",
+exportedCard:"已导出高清带步骤注释的指路长图 PNG！", exportedPhoto:"已导出带标号箭头的面板图 PNG！",
+keyCleared:"已从 localStorage 清除 Gemini API Key。", keySaved:"Gemini API Key 已安全保存在本地浏览器。",
+demoLoaded: (name) => `已切换预设演示面板：${name}`,
+photoLoaded:"已加载你的面板照片！输入想干嘛后点击生成即可。",
+pinAdded: (n) => `已添加标点 #${n}，可拖动微调位置。`,
+noSteps:"当前还没有步骤。点击左侧预设面板、用 Gemini 生成，或点「+ 手动加标点」手动放置。",
+ttsUnsupported:"当前浏览器不支持语音朗读（Web Speech API）。",
+exportDefaultGoal:"家电操作指路图",
+exportHeaderSub:"ButtonPin 家电指路贴 • 按编号箭头 ① → ② → ③ 顺序操作即可",
+exportFooter:"由 ButtonPin 零后端本地生成 • 可直接发家庭微信群或打印贴在机器旁",
+apiErrorPrefix:"Gemini 接口报错：", fileReadError:"无法读取所选图片文件。", fileFormatError:"不支持的图片格式。",
+demoSuccessNote:"当前为免 Key 预设演示：你可以直接拖动圆圈微调、体验大字语音演练或导出长图；填入免费 Gemini Key 即可识别你拍的任意真实家电！",
+aiSuccessNote: (n, model) => `Gemini（${model}）成功定位了 ${n} 个按键！如有轻微偏差，直接在图上拖动标点微调即可。`,
+chips: ["只要单脱水不要洗", "15分钟冷水快洗", "把空调调到26度睡眠模式", "解冻冻肉（中低火5分钟）"],
+newPinLabel: (n) => `按键 ${n}`, newPinAction:"按 1 下", newPinInstr:"轻轻按一下这个按键。"
+}
+};
+  const CIRCLED = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫"];
+  const circledNum = (i) => CIRCLED[i] || `(${i + 1})`;
+  const PANEL_FONT = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+
+  /* 2. PROCEDURAL DEMO PANELS (EN + ZH SYNCED) */
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function renderWasherPanelDataURL(lang = "en") {
+    const zh = lang === "zh";
+    const W = 1200, H = 620, c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, "#242c37"); bgGrad.addColorStop(0.5, "#1b222c"); bgGrad.addColorStop(1, "#121720");
+    ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(255,255,255,0.025)"; ctx.lineWidth = 1;
+    for (let y = 6; y < H; y += 6) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    const chromeGrad = ctx.createLinearGradient(0, 0, W, 0);
+    chromeGrad.addColorStop(0, "#475569"); chromeGrad.addColorStop(0.5, "#cbd5e1"); chromeGrad.addColorStop(1, "#475569");
+    ctx.fillStyle = chromeGrad; ctx.fillRect(0, 0, W, 12);
+
+    roundRectPath(ctx, 22, 42, 182, 536, 18);
+    ctx.fillStyle = "#26303d"; ctx.fill(); ctx.strokeStyle = "#3f4e63"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#cbd5e1"; ctx.font = `800 20px ${PANEL_FONT}`; ctx.textAlign = "center";
+    ctx.fillText("AQUA PRO 9kg", 113, 108);
+    ctx.fillStyle = "#94a3b8"; ctx.font = `600 13px ${PANEL_FONT}`;
+    ctx.fillText(zh ? "变频直驱滚筒" : "INVERTER DIRECT DRIVE", 113, 136);
+    roundRectPath(ctx, 48, 470, 130, 44, 22);
+    ctx.fillStyle = "#141a23"; ctx.fill(); ctx.strokeStyle = "#475569"; ctx.stroke();
+
+    const dialX = 468, dialY = 314, knobR = 86, dotR = 112;
+    const programs = [
+      { angle: -160, icon: "👕", label: zh ? "棉麻洗" : "Cotton", align: "right", tx: 350, ty: 261 },
+      { angle: -128, icon: "🌿", label: zh ? "节能洗" : "Eco 40-60", align: "right", tx: 386, ty: 204 },
+      { angle: -90,  icon: "⚡", label: zh ? "15分快洗" : "Quick 15'", align: "center", tx: 468, ty: 162 },
+      { angle: -64,  icon: "🧶", label: zh ? "羊毛洗" : "Wool", align: "left", tx: 530, ty: 188 },
+      { angle: -40,  icon: "🪶", label: zh ? "轻柔洗" : "Delicate", align: "left", tx: 566, ty: 227 },
+      { angle: -14,  icon: "💧", label: zh ? "漂洗+" : "Rinse+", align: "left", tx: 590, ty: 265 },
+      { angle: 35,   icon: "🌀", label: zh ? "单脱水" : "Spin Only", align: "left", tx: 572, ty: 392, active: true },
+      { angle: 78,   icon: "✨", label: zh ? "筒自洁" : "Tub Clean", align: "center", tx: 498, ty: 482 },
+      { angle: 122,  icon: "🧥", label: zh ? "羽绒服" : "Down", align: "right", tx: 400, ty: 437 },
+      { angle: 154,  icon: "🍼", label: zh ? "婴童洗" : "Baby Care", align: "right", tx: 350, ty: 373 }
+    ];
+    ctx.beginPath(); ctx.arc(dialX, dialY, 134, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(148,163,184,0.22)"; ctx.lineWidth = 2; ctx.stroke();
+
+    programs.forEach((p) => {
+      const rad = (p.angle * Math.PI) / 180;
+      const dotX = dialX + Math.cos(rad) * dotR, dotY = dialY + Math.sin(rad) * dotR;
+      ctx.beginPath(); ctx.arc(dotX, dotY, p.active ? 6 : 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = p.active ? "#38bdf8" : "#94a3b8"; ctx.fill();
+      ctx.fillStyle = p.active ? "#e0f2fe" : "#f1f5f9";
+      ctx.font = p.active ? `800 22px ${PANEL_FONT}` : `700 20.5px ${PANEL_FONT}`;
+      ctx.textAlign = p.align; ctx.textBaseline = "middle";
+      ctx.fillText(p.icon + " " + p.label, p.tx, p.ty);
+    });
+
+    const knobGrad = ctx.createRadialGradient(dialX - 20, dialY - 20, 12, dialX, dialY, knobR + 4);
+    knobGrad.addColorStop(0, "#64748b"); knobGrad.addColorStop(0.55, "#334155"); knobGrad.addColorStop(1, "#0f172a");
+    ctx.beginPath(); ctx.arc(dialX, dialY, knobR, 0, Math.PI * 2);
+    ctx.fillStyle = knobGrad; ctx.fill(); ctx.lineWidth = 4.5; ctx.strokeStyle = "#94a3b8"; ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(dialX, dialY, 64, 0, Math.PI * 2);
+    ctx.fillStyle = "#1e293b"; ctx.fill(); ctx.strokeStyle = "#475569"; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.save();
+    ctx.translate(dialX, dialY);
+    ctx.rotate((35 * Math.PI) / 180);
+    roundRectPath(ctx, 30, -4.5, 30, 9, 4.5);
+    ctx.fillStyle = "#38bdf8"; ctx.shadowColor = "rgba(56, 189, 248, 0.7)"; ctx.shadowBlur = 10; ctx.fill();
+    ctx.restore();
+
+    roundRectPath(ctx, 720, 48, 444, 520, 22);
+    ctx.fillStyle = "#090d14"; ctx.fill(); ctx.strokeStyle = "#334155"; ctx.lineWidth = 2.5; ctx.stroke();
+    roundRectPath(ctx, 750, 66, 384, 130, 14);
+    ctx.fillStyle = "#020617"; ctx.fill(); ctx.strokeStyle = "#1e293b"; ctx.stroke();
+
+    ctx.fillStyle = "#38bdf8"; ctx.font = "800 66px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("0:14", 852, 132);
+    ctx.fillStyle = "#cbd5e1"; ctx.font = `700 17px ${PANEL_FONT}`;
+    ctx.fillText(zh ? "转速 1000" : "RPM  1000", 1048, 98);
+    ctx.fillText(zh ? "水温 --°C" : "TEMP  --°C", 1048, 132);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillText(zh ? "🔒 门锁正常" : "🔒 DOOR OK", 1048, 166);
+
+    [
+      { x: 782, y: 340, sym: "🌡", text: zh ? "水温" : "Temp" },
+      { x: 888, y: 340, sym: "🌀", text: zh ? "脱水转速" : "Spin RPM" },
+      { x: 994, y: 340, sym: "💧", text: zh ? "漂洗" : "Rinse+" },
+      { x: 1100, y: 340, sym: "⏱", text: zh ? "预约" : "Delay" }
+    ].forEach((b) => {
+      roundRectPath(ctx, b.x - 43, b.y - 36, 86, 72, 12);
+      ctx.fillStyle = "#141c29"; ctx.fill(); ctx.strokeStyle = "#3b4b63"; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = "#f8fafc"; ctx.font = "24px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(b.sym, b.x, b.y - 11);
+      ctx.fillStyle = "#e2e8f0"; ctx.font = `700 17px ${PANEL_FONT}`;
+      ctx.fillText(b.text, b.x, b.y + 19);
+    });
+
+    ctx.beginPath(); ctx.arc(832, 470, 43, 0, Math.PI * 2);
+    ctx.fillStyle = "#1e293b"; ctx.fill(); ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "#f87171"; ctx.font = "800 32px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("⏻", 832, 468);
+    ctx.fillStyle = "#f1f5f9"; ctx.font = `700 17px ${PANEL_FONT}`;
+    ctx.fillText(zh ? "电源" : "POWER", 832, 532);
+
+    ctx.beginPath(); ctx.arc(1046, 470, 45, 0, Math.PI * 2);
+    ctx.fillStyle = "#172554"; ctx.fill(); ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.fillStyle = "#e0f2fe"; ctx.font = "800 28px sans-serif";
+    ctx.fillText("▶‖", 1046, 469);
+    ctx.fillStyle = "#f1f5f9"; ctx.font = `700 17px ${PANEL_FONT}`;
+    ctx.fillText(zh ? "启动 / 暂停" : "START / PAUSE", 1046, 532);
+    return c.toDataURL("image/png");
+  }
+
+  function renderACPanelDataURL(lang = "en") {
+    const zh = lang === "zh";
+    const W = 1120, H = 660, c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+
+    const deskGrad = ctx.createLinearGradient(0, 0, W, H);
+    deskGrad.addColorStop(0, "#cbd5e1"); deskGrad.addColorStop(1, "#94a3b8");
+    ctx.fillStyle = deskGrad; ctx.fillRect(0, 0, W, H);
+
+    roundRectPath(ctx, 84, 52, 952, 556, 36);
+    ctx.fillStyle = "#f8fafc"; ctx.shadowColor = "rgba(15,23,42,0.22)"; ctx.shadowBlur = 28; ctx.shadowOffsetY = 12; ctx.fill();
+    ctx.shadowColor = "transparent"; ctx.lineWidth = 3; ctx.strokeStyle = "#e2e8f0"; ctx.stroke();
+
+    roundRectPath(ctx, 134, 96, 852, 186, 20);
+    const lcdGrad = ctx.createLinearGradient(134, 96, 134, 282);
+    lcdGrad.addColorStop(0, "#d1fae5"); lcdGrad.addColorStop(1, "#a7f3d0");
+    ctx.fillStyle = lcdGrad; ctx.fill(); ctx.strokeStyle = "#64748b"; ctx.lineWidth = 3; ctx.stroke();
+
+    ctx.fillStyle = "#064e3b"; ctx.font = "800 84px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("26°C", 184, 178);
+    ctx.font = `700 24px ${PANEL_FONT}`;
+    ctx.fillText(zh ? "❄ 制冷   •   🌙 睡眠" : "❄ COOL   •   🌙 SLEEP", 472, 144);
+    ctx.fillStyle = "#065f46"; ctx.font = `700 20px ${PANEL_FONT}`;
+    ctx.fillText(zh ? "风速：静音自动     扫风：关" : "FAN: QUIET AUTO     SWING: OFF", 472, 198);
+
+    const drawACBtn = (x, y, w, h, topText, subText, fill = "#ffffff", stroke = "#94a3b8", textCol = "#0f172a") => {
+      roundRectPath(ctx, x - w / 2, y - h / 2, w, h, 18);
+      ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = textCol; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = `800 28px ${PANEL_FONT}`; ctx.fillText(topText, x, subText ? y - 12 : y);
+      if (subText) { ctx.fillStyle = textCol === "#ffffff" ? "#fee2e2" : "#334155"; ctx.font = `700 18px ${PANEL_FONT}`; ctx.fillText(subText, x, y + 22); }
+    };
+    drawACBtn(226, 376, 152, 92, "⏻", zh ? "开 / 关" : "ON / OFF", "#ef4444", "#dc2626", "#ffffff");
+    drawACBtn(418, 376, 152, 92, "❄ ☀ 💧", zh ? "模式" : "MODE", "#ffffff", "#64748b", "#0f172a");
+    drawACBtn(646, 376, 146, 92, "▼  −", zh ? "降温" : "TEMP DOWN", "#e0f2fe", "#0284c7", "#0369a1");
+    drawACBtn(844, 376, 146, 92, "▲  +", zh ? "升温" : "TEMP UP", "#ffedd5", "#ea580c", "#9a3412");
+    drawACBtn(226, 508, 152, 86, "🌀", zh ? "风速" : "FAN SPEED");
+    drawACBtn(418, 508, 152, 86, "↕", zh ? "扫风" : "SWING");
+    drawACBtn(646, 508, 152, 86, "🌙", zh ? "睡眠" : "SLEEP", "#ede9fe", "#7c3aed", "#5b21b6");
+    drawACBtn(844, 508, 152, 86, "⏱", zh ? "定时" : "TIMER");
+    return c.toDataURL("image/png");
+  }
+
+  function renderMicrowavePanelDataURL(lang = "en") {
+    const zh = lang === "zh";
+    const W = 1120, H = 680, c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const ctx = c.getContext("2d");
+
+    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+    bgGrad.addColorStop(0, "#111827"); bgGrad.addColorStop(1, "#030712");
+    ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
+
+    roundRectPath(ctx, 28, 36, 360, 608, 20);
+    ctx.fillStyle = "#1f2937"; ctx.fill(); ctx.strokeStyle = "#374151"; ctx.lineWidth = 3; ctx.stroke();
+    roundRectPath(ctx, 56, 76, 260, 528, 14);
+    ctx.fillStyle = "#0b0f17"; ctx.fill();
+    ctx.fillStyle = "#94a3b8"; ctx.font = `700 20px ${PANEL_FONT}`; ctx.textAlign = "center";
+    ctx.fillText(zh ? "智能微波 900W" : "SMART WAVE 900W", 186, 340);
+    roundRectPath(ctx, 336, 120, 28, 440, 14);
+    ctx.fillStyle = "#9ca3af"; ctx.fill();
+
+    roundRectPath(ctx, 420, 32, 664, 626, 20);
+    ctx.fillStyle = "#0f172a"; ctx.fill(); ctx.strokeStyle = "#334155"; ctx.lineWidth = 2.5; ctx.stroke();
+    roundRectPath(ctx, 464, 48, 576, 74, 14);
+    ctx.fillStyle = "#020617"; ctx.fill(); ctx.strokeStyle = "#1e293b"; ctx.stroke();
+    ctx.fillStyle = "#4ade80"; ctx.font = "800 52px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("05:00", 752, 85);
+
+    const drawTouchKey = (x, y, w, h, title, sub, fill = "#1e293b", stroke = "#475569", col = "#f8fafc") => {
+      roundRectPath(ctx, x - w / 2, y - h / 2, w, h, 12);
+      ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = col; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = sub ? `800 22px ${PANEL_FONT}` : `800 28px ${PANEL_FONT}`;
+      ctx.fillText(title, x, sub ? y - 10 : y);
+      if (sub) { ctx.fillStyle = "#cbd5e1"; ctx.font = `700 14.5px ${PANEL_FONT}`; ctx.fillText(sub, x, y + 15); }
+    };
+    /* Clean 54px seam above Row 2 so label ② nestles completely clear of 2/3 and 5/6 */
+    drawTouchKey(542, 178, 152, 60, zh ? "❄ 解冻" : "❄ DEFROST", zh ? "时间解冻" : "Time Defrost", "#172554", "#3b82f6", "#bfdbfe");
+    drawTouchKey(752, 178, 152, 60, zh ? "⚡ 火力" : "⚡ POWER", zh ? "火力调节" : "Power Level");
+    drawTouchKey(962, 178, 152, 60, zh ? "🍿 自动" : "🍿 AUTO", zh ? "复热 / 菜单" : "Reheat / Menu");
+    const nums = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"]];
+    const cols = [542, 752, 962], rows = [265, 365, 459];
+    for (let r = 0; r < 3; r++) for (let col = 0; col < 3; col++) drawTouchKey(cols[col], rows[r], 152, 46, nums[r][col], "");
+    drawTouchKey(542, 554, 152, 60, zh ? "⏹ 停止" : "⏹ STOP", zh ? "清除 / 取消" : "Clear / Cancel", "#450a0a", "#ef4444", "#fecaca");
+    drawTouchKey(752, 554, 152, 60, "0", zh ? "时钟" : "Clock");
+    drawTouchKey(962, 554, 152, 60, zh ? "▶ 启动" : "▶ START", zh ? "+30 秒" : "+30 Sec", "#052e16", "#22c55e", "#bbf7d0");
+    return c.toDataURL("image/png");
+  }
+
+  /* Presets with exact protectedZones [x1, y1, x2, y2] in 0..1000 norm space so labels never press panel text/buttons */
+  const PRESETS = {
+    washer: {
+      renderImage: renderWasherPanelDataURL,
+      mobileCrop: { sx: 178, sy: 24, sw: 808, sh: 952 },
+      protectedZones: [
+        [626, 122, 945, 300],
+        [616, 490, 688, 606], [704, 490, 776, 606], [792, 490, 864, 606], [881, 490, 953, 606],
+        [656, 688, 730, 878], [829, 685, 915, 878],
+        [476, 612, 588, 652], [362, 756, 468, 796],
+        [490, 410, 580, 446], [208, 403, 294, 440], [185, 584, 294, 620]
+      ],
+      name: { en: "Front-Load Washer", zh: "滚筒洗衣机" },
+      goal: { en: "Spin dry only (no washing, no extra water)", zh: "只要单脱水（不进水、不洗涤）" },
+      steps: [
+        {
+          x: 663, y: 800, labelPref: "under-left", arrowCurve: -0.25,
+          en: { label: "Power Button", action: "Press once", instruction: "Press the red Power icon once until the blue screen lights up.", tip: "Wait 1 second for the beep before turning the knob." },
+          zh: { label: "电源开关", action: "按 1 下", instruction: "轻按一下右下角红色电源键，看到蓝色屏幕亮起即可。", tip: "听到“滴”一声响后再去拧旋钮。" }
+        },
+        {
+          x: 398, y: 652, labelPref: "top", arrowCurve: -0.18,
+          pointerTo: { x: 467, y: 610 },
+          en: { label: "Spin Only Program", action: "Turn dial", instruction: "Turn the center dial clockwise until the blue pointer aims at 'Spin Only' (spiral icon).", tip: "Make sure you do NOT pick Rinse+Spin if you want zero water." },
+          zh: { label: "单脱水档位", action: "拧旋钮对齐", instruction: "顺时针转动中间大旋钮，把蓝色指针对准右下侧的「单脱水（🌀）」图标。", tip: "注意别选成“漂洗+脱水”，那个会重新进水。" }
+        },
+        {
+          x: 750, y: 487, labelPref: "top", arrowCurve: 0.14,
+          en: { label: "Spin RPM", action: "Tap to adjust", instruction: "Tap Spin RPM until the screen shows 800 or 1000 (gentle on clothes).", tip: "For delicate sweaters, pick 600–800 RPM." },
+          zh: { label: "脱水转速", action: "按几下调节", instruction: "轻点「脱水转速」键，把屏幕上的数字调到 800 或 1000 转（护衣不发皱）。", tip: "毛衣或娇贵衣物建议调到 600–800 转。" }
+        },
+        {
+          x: 828, y: 797, labelPref: "under-right",
+          en: { label: "Start / Pause", action: "Press once", instruction: "Press the glowing blue Start/Pause button once. The door will lock and spin begins!", tip: "Screen shows ~14 minutes remaining." },
+          zh: { label: "启动 / 暂停", action: "按 1 下", instruction: "按一下最右下角蓝色「启动/暂停」键，门锁咔哒一声就开始脱水啦！", tip: "屏幕显示大约 14 分钟后自动结束。" }
+        }
+      ]
+    },
+    ac: {
+      renderImage: renderACPanelDataURL,
+      mobileCrop: { sx: 60, sy: 50, sw: 880, sh: 900 },
+      protectedZones: [
+        [150, 185, 860, 325],
+        [134, 500, 270, 640], [305, 500, 441, 640], [512, 500, 642, 640], [688, 500, 819, 640],
+        [134, 705, 270, 835], [305, 705, 441, 835], [509, 705, 645, 835], [686, 705, 821, 835]
+      ],
+      name: { en: "AC Remote Controller", zh: "空调遥控器" },
+      goal: { en: "Set AC to 26°C quiet sleep mode for tonight", zh: "把空调调到 26 度静音睡眠模式" },
+      steps: [
+        {
+          x: 139, y: 506, labelPref: "top", arrowCurve: -0.18,
+          en: { label: "Power ON/OFF", action: "Press once", instruction: "Press the big red ON/OFF button once to turn on the air conditioner.", tip: "Point the controller toward the AC unit until it beeps." },
+          zh: { label: "红键开机", action: "按 1 下", instruction: "对着空调按一下最左边红色「开/关」键，听到滴一声就开机了。", tip: "如果空调没反应，稍微靠近一点再按。" }
+        },
+        {
+          x: 436, y: 506, labelPref: "top", arrowCurve: -0.18,
+          en: { label: "Mode Button", action: "Tap until ❄", instruction: "Press MODE until the top screen shows the snowflake icon (COOL).", tip: "Avoid the sun icon (Heat) or water drop (Dry)." },
+          zh: { label: "模式切换", action: "按到雪花❄", instruction: "连按「模式」键，直到屏幕上方出现雪花图标（制冷模式）。", tip: "注意别停在太阳（制热）或水滴（除湿）上。" }
+        },
+        {
+          x: 638, y: 506, labelPref: "top", arrowCurve: -0.22,
+          en: { label: "Temp Down (▼)", action: "Tap to 26°C", instruction: "Press the blue Down arrow until the large number reads 26°C.", tip: "26°C is comfortable and saves electricity overnight." },
+          zh: { label: "降温键 (▼)", action: "调到 26°C", instruction: "按蓝色向下箭头，把屏幕上大字数字调到 26°C。", tip: "晚上开 26 度既凉快又不容易着凉。" }
+        },
+        {
+          x: 639, y: 827, labelPref: "bottom",
+          en: { label: "Sleep Mode (🌙)", action: "Press once", instruction: "Press the purple Moon button once. Fan noise drops quietly for sleeping.", tip: "A small moon icon appears on the screen when active." },
+          zh: { label: "睡眠模式 (🌙)", action: "按 1 下", instruction: "最后按一下下方紫色小月亮「睡眠」键，风声立刻变轻、屏幕变暗。", tip: "屏幕出现小月亮图标就说明设置成功了！" }
+        }
+      ]
+    },
+    microwave: {
+      renderImage: renderMicrowavePanelDataURL,
+      mobileCrop: { sx: 345, sy: 25, sw: 645, sh: 950 },
+      protectedZones: [
+        [600, 87, 743, 163],
+        [416, 218, 552, 306], [604, 218, 739, 306], [791, 218, 927, 306],
+        [416, 356, 552, 424], [604, 356, 739, 424], [791, 356, 927, 424],
+        [416, 503, 552, 571], [604, 503, 739, 571], [791, 503, 927, 571],
+        [416, 641, 552, 709], [604, 641, 739, 709], [791, 641, 927, 709],
+        [416, 771, 552, 859], [604, 771, 739, 859], [791, 771, 927, 859]
+      ],
+      name: { en: "Smart Microwave Panel", zh: "微波炉触控面板" },
+      goal: { en: "Defrost frozen meat gently for 5 minutes", zh: "解冻冻肉（定时 5 分钟）" },
+      steps: [
+        {
+          x: 427, y: 224, labelPref: "top", arrowCurve: 0.20,
+          en: { label: "Time Defrost", action: "Press once", instruction: "Tap the blue DEFROST button once so the meat thaws evenly without cooking the edges.", tip: "Always remove metal foil or twist ties first!" },
+          zh: { label: "时间解冻键", action: "按 1 下", instruction: "先按一下蓝色「解冻」键，它会用低火力慢慢化冻，不会把肉边烤熟。", tip: "千万别把带锡纸、金属边或密封袋直接放进去！" }
+        },
+        {
+          x: 614, y: 506, labelPref: "seam-right", arrowCurve: 0.18,
+          en: { label: "Number 5", action: "Press once", instruction: "Tap the number 5 key to begin typing 5 minutes.", tip: "Check the green screen as you enter digits." },
+          zh: { label: "数字 5", action: "按 1 下", instruction: "按一下中间的数字「5」，准备输入 5 分钟。", tip: "按的时候瞄一眼上方绿色屏幕确认数字。" }
+        },
+        {
+          x: 616, y: 853, labelPref: "bottom", arrowCurve: 0.06,
+          en: { label: "Number 0", action: "Press twice", instruction: "Tap the number 0 key TWICE so the screen displays 05:00.", tip: "Made a typo? Tap the red STOP/Clear button to reset." },
+          zh: { label: "数字 0", action: "连按 2 下", instruction: "连续按两下底部中间的「0」，让屏幕显示 05:00。", tip: "如果不小心按错了，点左下角红色「停止/清除」重来。" }
+        },
+        {
+          x: 914, y: 853, labelPref: "bottom-left",
+          en: { label: "START (+30s)", action: "Press once", instruction: "Tap the green START button once to begin defrosting. Flip the meat halfway!", tip: "Press red STOP anytime to pause early." },
+          zh: { label: "绿色启动键", action: "按 1 下", instruction: "按一下右下角绿色「启动」键开始解冻！中途可以暂停给肉翻个面。", tip: "想提前拿出来随时按左下角红色停止键即可。" }
+        }
+      ]
+    }
+  };
+
+  /* 3. STATE & DOM */
+  const STORAGE_KEY_API = "buttonpin_gemini_key", STORAGE_KEY_LANG = "buttonpin_lang", STORAGE_KEY_MODEL = "buttonpin_model";
+  const state = {
+    lang: localStorage.getItem(STORAGE_KEY_LANG) === "zh" ? "zh" : "en",
+    apiKey: localStorage.getItem(STORAGE_KEY_API) || "",
+    model: localStorage.getItem(STORAGE_KEY_MODEL) || "gemini-2.5-flash",
+    mode: "edit", addPinMode: false, showArrows: true, showTags: true,
+    activePresetKey: "washer", isCustomImage: false,
+    imageDataUrl: "", imageObj: null, canvasCssWidth: 860,
+    activeViewRect: { sx: 0, sy: 0, sw: 1000, sh: 1000 },
+    goal: "", steps: [], selectedStepIdx: 0, practiceIdx: 0, practiceCompleted: false,
+    draggingIdx: -1, hoverIdx: -1, rafId: null, ttsRate: 0.78, autoSpeak: true, isSpeaking: false,
+    presetImageCache: {},
+    alertState: { type: "", key: null, args: [], suffix: "" },
+    practiceFeedbackState: { key: null, args: [], color: "#86efac" },
+    loadingState: { visible: false, titleKey: null, subKey: null },
+    toastState: { visible: false, key: null, args: [], presetKey: null }
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("panelCanvas"), ctx = canvas.getContext("2d");
+  const dom = {
+    langToggleBtn: $("langToggleBtn"), apiStatusDot: $("apiStatusDot"), apiStatusText: $("apiStatusText"),
+    dropzone: $("dropzone"), photoInput: $("photoInput"), goalInput: $("goalInput"), goalChips: $("goalChips"),
+    generateBtn: $("generateBtn"), generateBtnLabel: $("generateBtnLabel"), errorBox: $("errorBox"), infoBox: $("infoBox"),
+    apiKeyInput: $("apiKeyInput"), toggleKeyVisBtn: $("toggleKeyVisBtn"), clearKeyBtn: $("clearKeyBtn"), modelSelect: $("modelSelect"),
+    tabEdit: $("tabEdit"), tabPractice: $("tabPractice"), addPinModeBtn: $("addPinModeBtn"),
+    exportCardBtn: $("exportCardBtn"), exportPhotoBtn: $("exportPhotoBtn"), canvasBanner: $("canvasBanner"),
+    loadingOverlay: $("loadingOverlay"), loadingText: $("loadingText"), loadingSub: $("loadingSub"),
+    showArrowsCheck: $("showArrowsCheck"), showTagsCheck: $("showTagsCheck"), speakAllBtn: $("speakAllBtn"), stopSpeakBtn: $("stopSpeakBtn"),
+    practiceCard: $("practiceCard"), practiceDots: $("practiceDots"), practiceStepBadge: $("practiceStepBadge"),
+    practiceActionPill: $("practiceActionPill"), practiceButtonName: $("practiceButtonName"),
+    practiceInstruction: $("practiceInstruction"), practiceTip: $("practiceTip"), practiceFeedback: $("practiceFeedback"),
+    prevStepBtn: $("prevStepBtn"), nextStepBtn: $("nextStepBtn"), readCurrentBtn: $("readCurrentBtn"), restartPracticeBtn: $("restartPracticeBtn"),
+    autoSpeakCheck: $("autoSpeakCheck"), ttsRateSlider: $("ttsRateSlider"), ttsRateLabel: $("ttsRateLabel"),
+    stepsEditorCard: $("stepsEditorCard"), stepsList: $("stepsList"), stepCountBadge: $("stepCountBadge"),
+    enterPracticeQuickBtn: $("enterPracticeQuickBtn"), toastDock: $("toastDock"), toast: $("toast")
+  };
+
+  /* 4. HELPERS */
+  const t = (key, ...args) => { const v = I18N[state.lang][key]; return typeof v === "function" ? v(...args) : (v ?? key); };
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const autoSizeTextarea = (el) => { if (!el) return; el.style.height = "auto"; if (el.scrollHeight > 0) el.style.height = Math.max(40, el.scrollHeight) + "px"; };
+  const autoSizeAllTextareas = () => document.querySelectorAll(".step-mini-textarea").forEach(autoSizeTextarea);
+
+  let toastTimer = null;
+  function renderToast() {
+    if (!state.toastState.visible || !state.toastState.key) return;
+    const args = state.toastState.presetKey ? [PRESETS[state.toastState.presetKey].name[state.lang]] : state.toastState.args;
+    dom.toast.textContent = t(state.toastState.key, ...args);
+  }
+  function showToastKey(key, args = [], presetKey = null) {
+    state.toastState = { visible: true, key, args, presetKey };
+    renderToast();
+    dom.toastDock.classList.add("has-toast"); dom.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { dom.toast.classList.remove("show"); dom.toastDock.classList.remove("has-toast"); state.toastState.visible = false; }, 2800);
+  }
+
+  function renderAlert() {
+    dom.errorBox.classList.remove("show"); dom.infoBox.classList.remove("show");
+    const { type, key, args, suffix } = state.alertState;
+    if (!type || (!key && !suffix)) return;
+    const msg = (key ? t(key, ...(args || [])) : "") + (suffix || "");
+    if (!msg) return;
+    const box = type === "error" ? dom.errorBox : dom.infoBox;
+    box.textContent = msg; box.classList.add("show");
+  }
+  const setAlertKey = (type, key, args = [], suffix = "") => { state.alertState = { type, key, args, suffix }; renderAlert(); };
+  const clearAlert = () => { state.alertState = { type: "", key: null, args: [], suffix: "" }; renderAlert(); };
+
+  function renderPracticeFeedback() {
+    const fb = state.practiceFeedbackState;
+    if (!fb.key) { dom.practiceFeedback.textContent = ""; return; }
+    dom.practiceFeedback.style.color = fb.color || "#86efac";
+    if (fb.key === "tapHint") {
+      const step = state.steps[state.practiceIdx];
+      dom.practiceFeedback.textContent = t("tapHint", state.practiceIdx + 1, step ? step.label : "");
+    } else { dom.practiceFeedback.textContent = t(fb.key, ...(fb.args || [])); }
+  }
+  const setPracticeFeedbackKey = (key, args = [], color = "#86efac") => { state.practiceFeedbackState = { key, args, color }; renderPracticeFeedback(); };
+  const clearPracticeFeedback = () => { state.practiceFeedbackState = { key: null, args: [], color: "#86efac" }; renderPracticeFeedback(); };
+  const renderLoadingText = () => {
+    if (!state.loadingState.visible) return;
+    if (state.loadingState.titleKey) dom.loadingText.textContent = t(state.loadingState.titleKey);
+    if (state.loadingState.subKey) dom.loadingSub.textContent = t(state.loadingState.subKey);
+  };
+
+  /* 5. I18N SYNC */
+  async function syncPresetPanelImage() {
+    if (!state.activePresetKey || state.isCustomImage) return;
+    const preset = PRESETS[state.activePresetKey];
+    if (!preset) return;
+    const cacheKey = `${state.activePresetKey}_${state.lang}`;
+    if (!state.presetImageCache[cacheKey]) state.presetImageCache[cacheKey] = preset.renderImage(state.lang);
+    const targetUrl = state.presetImageCache[cacheKey];
+    if (state.imageDataUrl === targetUrl && state.imageObj) { drawCanvas(); return; }
+    state.imageDataUrl = targetUrl;
+    const img = await loadImageFromDataUrl(targetUrl);
+    if (state.imageDataUrl === targetUrl) { state.imageObj = img; resizeAndDrawCanvas(); }
+  }
+
+  function applyLanguage() {
+    const prevLang = state.lang === "zh" ? "en" : "zh";
+    document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
+    document.title = t("pageTitle");
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.getAttribute("data-i18n"), val = I18N[state.lang][key];
+      if (typeof val === "string") { if (key.endsWith("Html")) el.innerHTML = val; else el.textContent = val; }
+    });
+    dom.goalInput.placeholder = t("goalPlaceholder");
+    dom.toggleKeyVisBtn.title = t("toggleKeyVisTitle");
+    dom.exportPhotoBtn.title = t("exportPhotoTitle");
+    dom.langToggleBtn.textContent = state.lang === "en" ? "🌐 切换中文" : "🌐 Switch to EN";
+
+    dom.goalChips.innerHTML = "";
+    I18N[state.lang].chips.forEach((chipText) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "quick-chip"; b.textContent = chipText;
+      b.addEventListener("click", () => { dom.goalInput.value = chipText; state.goal = chipText; });
+      dom.goalChips.appendChild(b);
+    });
+
+    const currentGoalVal = dom.goalInput.value.trim();
+    const prevChipIdx = I18N[prevLang].chips.indexOf(currentGoalVal);
+    if (prevChipIdx !== -1) { state.goal = I18N[state.lang].chips[prevChipIdx]; dom.goalInput.value = state.goal; }
+
+    if (state.activePresetKey && !state.isCustomImage) {
+      const preset = PRESETS[state.activePresetKey];
+      if (prevChipIdx === -1 && (!currentGoalVal || currentGoalVal === preset.goal[prevLang])) {
+        state.goal = preset.goal[state.lang]; dom.goalInput.value = state.goal;
+      }
+      state.steps = state.steps.map((s) => {
+        if (typeof s.presetStepIdx === "number" && preset.steps[s.presetStepIdx]) {
+          const p = preset.steps[s.presetStepIdx][state.lang];
+          return { ...s, label: p.label, action: p.action, instruction: p.instruction, tip: p.tip };
+        }
+        return s;
+      });
+    }
+    updateStatusPill(); renderAlert(); renderToast(); renderLoadingText();
+    updateModeUI(); renderStepsList(); renderPracticeCard(); renderPracticeFeedback();
+    if (state.activePresetKey && !state.isCustomImage) syncPresetPanelImage();
+    else drawCanvas();
+  }
+
+  function updateStatusPill() {
+    const hasKey = Boolean(state.apiKey.trim());
+    dom.apiStatusDot.className = "status-dot " + (hasKey ? "live" : "demo");
+    dom.apiStatusText.textContent = hasKey ? t("statusLive") : t("statusDemo");
+    dom.generateBtnLabel.textContent = (!hasKey && !state.isCustomImage) ? t("generateDemoBtn") : t("generateBtn");
+  }
+
+  /* 6. LOAD PRESETS & UPLOAD */
+  const loadImageFromDataUrl = (url) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Decode failed")); i.src = url; });
+
+  async function loadPreset(presetKey, notify = false) {
+    const preset = PRESETS[presetKey];
+    if (!preset) return;
+    stopSpeaking();
+    state.activePresetKey = presetKey; state.isCustomImage = false; state.addPinMode = false;
+    state.practiceIdx = 0; state.practiceCompleted = false; state.selectedStepIdx = 0;
+    clearPracticeFeedback();
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => btn.classList.toggle("selected", btn.dataset.preset === presetKey));
+    const cacheKey = `${presetKey}_${state.lang}`;
+    if (!state.presetImageCache[cacheKey]) state.presetImageCache[cacheKey] = preset.renderImage(state.lang);
+    state.imageDataUrl = state.presetImageCache[cacheKey];
+    state.imageObj = await loadImageFromDataUrl(state.imageDataUrl);
+    state.goal = preset.goal[state.lang];
+    dom.goalInput.value = state.goal;
+
+    state.steps = preset.steps.map((s, idx) => ({
+      id: `preset-${presetKey}-${idx}`, presetStepIdx: idx,
+      labelPref: s.labelPref || "top",
+      arrowCurve: typeof s.arrowCurve === "number" ? s.arrowCurve : null,
+      pointerTo: s.pointerTo ? { ...s.pointerTo } : null,
+      x: s.x, y: s.y,
+      label: s[state.lang].label, action: s[state.lang].action,
+      instruction: s[state.lang].instruction, tip: s[state.lang].tip
+    }));
+
+    if (state.apiKey) clearAlert(); else setAlertKey("info", "demoSuccessNote");
+    updateStatusPill(); updateModeUI(); renderStepsList(); renderPracticeCard(); resizeAndDrawCanvas();
+    if (notify) showToastKey("demoLoaded", [], presetKey);
+  }
+
+  function compressImageFile(file, maxSide = 1400) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject({ i18nKey: "fileReadError" });
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject({ i18nKey: "fileFormatError" });
+        img.onload = () => {
+          let w = img.naturalWidth, h = img.naturalHeight;
+          if (Math.max(w, h) > maxSide) { const sc = maxSide / Math.max(w, h); w = Math.round(w * sc); h = Math.round(h * sc); }
+          const off = document.createElement("canvas"); off.width = w; off.height = h;
+          off.getContext("2d").drawImage(img, 0, 0, w, h);
+          resolve(off.toDataURL("image/jpeg", 0.9));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleFileUpload(file) {
+    if (!file || !file.type.startsWith("image/")) return;
+    try {
+      stopSpeaking();
+      const url = await compressImageFile(file);
+      state.imageDataUrl = url; state.imageObj = await loadImageFromDataUrl(url);
+      state.isCustomImage = true; state.activePresetKey = null; state.steps = [];
+      state.practiceIdx = 0; state.practiceCompleted = false; state.mode = "edit";
+      clearPracticeFeedback(); clearAlert();
+      document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("selected"));
+      updateStatusPill(); updateModeUI(); renderStepsList(); renderPracticeCard(); resizeAndDrawCanvas();
+      showToastKey("photoLoaded");
+    } catch (err) {
+      if (err && err.i18nKey) setAlertKey("error", err.i18nKey);
+      else setAlertKey("error", null, [], err?.message || String(err));
+    }
+  }
+
+  /* 7. GEMINI FLASH VISION (BYOK) */
+  function buildVisionPrompt(goalText, lang) {
+    const langInstr = lang === "zh"
+      ? "Write all label, action, instruction, and tip fields in warm, simple, elder-friendly Simplified Chinese (大白话)."
+      : "Write all label, action, instruction, and tip fields in warm, plain, elder-friendly English.";
+    return [
+      `You are ButtonPin, an assistive vision guide helping users operate confusing appliance panels.`,
+      `User's goal: "${goalText}"`,
+      `Output the exact ordered sequence of buttons/dials to press or turn (typically 2 to 6 steps).`,
+      langInstr,
+      `Return ONLY valid JSON: { "steps": [ { "label": "Short button name", "action": "Short action badge", "instruction": "Clear friendly sentence", "tip": "Optional brief tip", "box_2d": [ymin, xmin, ymax, xmax] } ] }`,
+      `CRITICAL: "box_2d" MUST be [ymin, xmin, ymax, xmax] tightly bounding ONLY the exact target button/icon/knob normalized to integers 0..1000. Order strictly by physical sequence.`
+    ].join("\n");
+  }
+
+  function parseGeminiStepsJSON(rawText) {
+    let cleaned = (rawText || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+    const fb = cleaned.indexOf("{"), lb = cleaned.lastIndexOf("}");
+    if (fb !== -1 && lb !== -1) cleaned = cleaned.slice(fb, lb + 1);
+    const parsed = JSON.parse(cleaned);
+    const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.steps) ? parsed.steps : []);
+    if (!arr.length) throw new Error("No button steps returned by Gemini.");
+    return arr.slice(0, 10).map((item, idx) => {
+      let cx = 500, cy = 500;
+      if (Array.isArray(item.box_2d) && item.box_2d.length === 4) {
+        const [ymin, xmin, ymax, xmax] = item.box_2d.map(Number);
+        if ([ymin, xmin, ymax, xmax].every(Number.isFinite)) { cx = (xmin + xmax) / 2; cy = (ymin + ymax) / 2; }
+      } else if (Number.isFinite(Number(item.x)) && Number.isFinite(Number(item.y))) {
+        cx = Number(item.x); cy = Number(item.y);
+        if (cx <= 1 && cy <= 1) { cx *= 1000; cy *= 1000; }
+      }
+      return {
+        id: `ai-${Date.now()}-${idx}`, x: Math.round(clamp(cx, 25, 975)), y: Math.round(clamp(cy, 25, 975)),
+        label: String(item.label || t("newPinLabel", idx + 1)).trim(),
+        action: String(item.action || t("newPinAction")).trim(),
+        instruction: String(item.instruction || "").trim(), tip: String(item.tip || "").trim()
+      };
+    });
+  }
+
+  async function generateGuide() {
+    const goal = dom.goalInput.value.trim(); state.goal = goal;
+    if (!goal) { setAlertKey("error", "needGoal"); dom.goalInput.focus(); return; }
+    const apiKey = state.apiKey.trim();
+
+    if (!apiKey && state.activePresetKey && !state.isCustomImage) {
+      clearAlert(); showLoading("loadingDemo", "loadingDemoSub");
+      await new Promise((r) => setTimeout(r, 650));
+      await loadPreset(state.activePresetKey, false);
+      dom.goalInput.value = goal; state.goal = goal;
+      hideLoading(); setAlertKey("info", "demoSuccessNote");
+      showToastKey("demoLoaded", [], state.activePresetKey);
+      return;
+    }
+    if (!apiKey && state.isCustomImage) { setAlertKey("info", "needKeyForCustom"); return; }
+    if (!state.imageDataUrl) return;
+
+    clearAlert(); showLoading("loadingVision", "loadingVisionSub");
+    try {
+      const commaIdx = state.imageDataUrl.indexOf(",");
+      const mimeMatch = state.imageDataUrl.slice(0, commaIdx).match(/data:(.*?);base64/);
+      const mimeType = mimeMatch ? mimeMatch[1] : "image/jpeg";
+      const base64Data = state.imageDataUrl.slice(commaIdx + 1);
+      const model = state.model || "gemini-2.5-flash";
+      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: buildVisionPrompt(goal, state.lang) }, { inline_data: { mime_type: mimeType, data: base64Data } }] }],
+          generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+      const parsedSteps = parseGeminiStepsJSON(data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("\n") || "");
+      state.steps = parsedSteps; state.selectedStepIdx = 0; state.practiceIdx = 0; state.practiceCompleted = false; state.addPinMode = false;
+      clearPracticeFeedback(); setAlertKey("info", "aiSuccessNote", [parsedSteps.length, model]);
+      renderStepsList(); renderPracticeCard(); resizeAndDrawCanvas();
+    } catch (err) {
+      setAlertKey("error", "apiErrorPrefix", [], err?.message || String(err));
+    } finally { hideLoading(); }
+  }
+
+  const showLoading = (tKey, sKey) => { state.loadingState = { visible: true, titleKey: tKey, subKey: sKey }; renderLoadingText(); dom.loadingOverlay.classList.add("show"); dom.generateBtn.disabled = true; };
+  const hideLoading = () => { state.loadingState.visible = false; dom.loadingOverlay.classList.remove("show"); dom.generateBtn.disabled = false; };
+
+  /* 8. SMART MOBILE CROP + PROPORTIONAL INNER PADDING + CANVAS RENDERING */
+  const FULL_VIEW = { sx: 0, sy: 0, sw: 1000, sh: 1000 };
+
+  function computeViewRect(cssWidth) {
+    if (!state.imageObj || cssWidth >= 560 || state.addPinMode || !state.steps.length) return FULL_VIEW;
+    if (state.activePresetKey && !state.isCustomImage && PRESETS[state.activePresetKey]?.mobileCrop) {
+      const mc = PRESETS[state.activePresetKey].mobileCrop;
+      const allInside = state.steps.every((s) => s.x >= mc.sx + 25 && s.x <= mc.sx + mc.sw - 25 && s.y >= mc.sy + 25 && s.y <= mc.sy + mc.sh - 25);
+      if (allInside) return { ...mc };
+    }
+    const imgW = state.imageObj.naturalWidth, imgH = state.imageObj.naturalHeight;
+    if (imgH / imgW >= 0.85) return FULL_VIEW;
+    let minX = 1000, maxX = 0, minY = 1000, maxY = 0;
+    state.steps.forEach((s) => {
+      minX = Math.min(minX, s.x); maxX = Math.max(maxX, s.x);
+      minY = Math.min(minY, s.y); maxY = Math.max(maxY, s.y);
+      if (s.pointerTo) { minX = Math.min(minX, s.pointerTo.x); maxX = Math.max(maxX, s.pointerTo.x); minY = Math.min(minY, s.pointerTo.y); maxY = Math.max(maxY, s.pointerTo.y); }
+    });
+    const padX = Math.max(130, (maxX - minX) * 0.28), padY = Math.max(170, (maxY - minY) * 0.32);
+    let x0 = clamp(minX - padX, 0, 1000), x1 = clamp(maxX + padX, 0, 1000);
+    let y0 = clamp(minY - padY, 0, 1000), y1 = clamp(maxY + padY, 0, 1000);
+    const sw = Math.max(580, x1 - x0), sh = Math.max(760, y1 - y0);
+    x0 = clamp((x0 + x1) / 2 - sw / 2, 0, 1000 - sw);
+    y0 = clamp((y0 + y1) / 2 - sh / 2, 0, 1000 - sh);
+    return { sx: Math.round(x0), sy: Math.round(y0), sw: Math.round(sw), sh: Math.round(sh) };
+  }
+
+  function getImageDrawRect(W, H, imgW, imgH, viewRect, isCompact, isExport, pxRatio) {
+    if (!isCompact || isExport) return { x: 0, y: 0, w: W, h: H };
+    const pad = Math.round(8 * pxRatio);
+    const availW = Math.max(1, W - pad * 2), availH = Math.max(1, H - pad * 2);
+    const srcW = (viewRect.sw / 1000) * imgW, srcH = (viewRect.sh / 1000) * imgH;
+    const scale = Math.min(availW / srcW, availH / srcH);
+    const drawW = srcW * scale, drawH = srcH * scale;
+    return { x: (W - drawW) / 2, y: (H - drawH) / 2, w: drawW, h: drawH };
+  }
+
+  function getCssDrawRect(rectW, rectH) {
+    if (!state.imageObj) return { x: 0, y: 0, w: rectW, h: rectH };
+    return getImageDrawRect(rectW, rectH, state.imageObj.naturalWidth, state.imageObj.naturalHeight, state.activeViewRect || FULL_VIEW, rectW < 560, false, 1);
+  }
+
+  function getPinMetrics(cssWidth, pxRatio) {
+    const isCompact = cssWidth < 560;
+    const pinRadiusCss = isCompact ? clamp(cssWidth * 0.030, 10.2, 13.0) : clamp(cssWidth * 0.0225, 16, 24);
+    const arrowScaleCss = isCompact ? clamp(cssWidth / 560, 0.56, 0.76) : clamp(cssWidth / 900, 0.75, 1.35);
+    const fontSizeCss = isCompact ? clamp(cssWidth * 0.035, 11.8, 13.5) : clamp(cssWidth * 0.015, 12, 16);
+    const tagPadXCss = isCompact ? 7.5 : clamp(fontSizeCss * 0.68, 8, 12);
+    const tagBoxHCss = isCompact ? Math.round(fontSizeCss * 1.72) : Math.round(fontSizeCss * 1.85);
+    return {
+      isCompact, pinRadiusCss, pinRadius: pinRadiusCss * pxRatio,
+      arrowScale: arrowScaleCss * pxRatio, fontSize: fontSizeCss * pxRatio,
+      tagPadX: tagPadXCss * pxRatio, tagBoxH: tagBoxHCss * pxRatio, pxRatio
+    };
+  }
+
+  function resizeAndDrawCanvas() {
+    if (!state.imageObj) return;
+    const displayW = Math.max(260, $("canvasShell").clientWidth);
+    const view = (state.draggingIdx !== -1 && state.activeViewRect) ? state.activeViewRect : computeViewRect(displayW);
+    state.activeViewRect = view;
+    const cropW = (view.sw / 1000) * state.imageObj.naturalWidth;
+    const cropH = (view.sh / 1000) * state.imageObj.naturalHeight;
+    const displayH = Math.round(displayW * (cropH / cropW));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    state.canvasCssWidth = displayW;
+    canvas.style.width = displayW + "px";
+    canvas.style.height = displayH + "px";
+    canvas.width = Math.round(displayW * dpr);
+    canvas.height = Math.round(displayH * dpr);
+    drawCanvas();
+  }
+
+  function buildArrowGeometry(x1, y1, x2, y2, r1, r2, scale, curveRatio, fallbackSign) {
+    const dx = x2 - x1, dy = y2 - y1, dist = Math.hypot(dx, dy);
+    if (dist < (r1 + r2) * 1.15) return null;
+    const ux = dx / dist, uy = dy / dist, nx = -uy, ny = ux;
+    const bend = typeof curveRatio === "number" ? curveRatio : (0.12 * fallbackSign);
+    const curveAmount = Math.sign(bend) * Math.min(155 * scale, dist * Math.abs(bend));
+    const cx = (x1 + x2) / 2 + nx * curveAmount, cy = (y1 + y2) / 2 + ny * curveAmount;
+
+    const sDx = cx - x1, sDy = cy - y1, sLen = Math.hypot(sDx, sDy) || 1;
+    const eDx = x2 - cx, eDy = y2 - cy, eLen = Math.hypot(eDx, eDy) || 1;
+    const sx = x1 + (sDx / sLen) * (r1 + 3 * scale);
+    const sy = y1 + (sDy / sLen) * (r1 + 3 * scale);
+    const ex = x2 - (eDx / eLen) * (r2 + 2 * scale);
+    const ey = y2 - (eDy / eLen) * (r2 + 2 * scale);
+    const endAngle = Math.atan2(ey - cy, ex - cx);
+
+    const qPt = (t) => ({
+      x: (1 - t) * (1 - t) * sx + 2 * (1 - t) * t * cx + t * t * ex,
+      y: (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * cy + t * t * ey
+    });
+    return {
+      sx, sy, cx, cy, ex, ey, endAngle,
+      headSamples: [0.76, 0.85, 0.93, 1.0].map(qPt),
+      shaftSamples: [0.12, 0.28, 0.45, 0.62].map(qPt)
+    };
+  }
+
+  function drawArrowFromGeom(c, g, scale, alpha) {
+    const headLen = 14.5 * scale;
+    c.save();
+    c.globalAlpha = alpha;
+    c.lineCap = "round"; c.lineJoin = "round";
+    c.beginPath(); c.moveTo(g.sx, g.sy); c.quadraticCurveTo(g.cx, g.cy, g.ex, g.ey);
+    c.strokeStyle = "rgba(15, 23, 42, 0.85)"; c.lineWidth = 8.2 * scale; c.stroke();
+    c.strokeStyle = "#ffffff"; c.lineWidth = 5 * scale; c.stroke();
+    c.strokeStyle = "#f97316"; c.lineWidth = 3 * scale; c.stroke();
+
+    c.beginPath();
+    c.moveTo(g.ex, g.ey);
+    c.lineTo(g.ex - headLen * Math.cos(g.endAngle - Math.PI / 6.2), g.ey - headLen * Math.sin(g.endAngle - Math.PI / 6.2));
+    c.lineTo(g.ex - headLen * Math.cos(g.endAngle + Math.PI / 6.2), g.ey - headLen * Math.sin(g.endAngle + Math.PI / 6.2));
+    c.closePath();
+    c.fillStyle = "#f97316"; c.strokeStyle = "#0f172a"; c.lineWidth = 2.4 * scale;
+    c.stroke(); c.fill();
+    c.restore();
+  }
+
+  function drawTargetPointer(c, px, py, tx, ty, visualR, scale, pxRatio, alpha = 1) {
+    const dx = tx - px, dy = ty - py, dist = Math.hypot(dx, dy);
+    if (dist < visualR + 5 * pxRatio) return;
+    const ux = dx / dist, uy = dy / dist, targetR = 7.5 * scale;
+    const sx = px + ux * (visualR + 1.5 * pxRatio), sy = py + uy * (visualR + 1.5 * pxRatio);
+    const ex = tx - ux * (targetR + 2 * pxRatio), ey = ty - uy * (targetR + 2 * pxRatio);
+    const ang = Math.atan2(dy, dx), head = 10 * scale;
+
+    c.save();
+    c.globalAlpha = alpha; c.lineCap = "round"; c.lineJoin = "round";
+    c.beginPath(); c.arc(tx, ty, targetR + 3.5 * scale, 0, Math.PI * 2); c.fillStyle = "rgba(250, 204, 21, 0.30)"; c.fill();
+    c.beginPath(); c.arc(tx, ty, targetR, 0, Math.PI * 2); c.strokeStyle = "#0f172a"; c.lineWidth = 4.5 * scale; c.stroke();
+    c.strokeStyle = "#fde047"; c.lineWidth = 2.6 * scale; c.stroke();
+    c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey);
+    c.strokeStyle = "#0f172a"; c.lineWidth = 6 * scale; c.stroke();
+    c.strokeStyle = "#fde047"; c.lineWidth = 3 * scale; c.stroke();
+    c.beginPath();
+    c.moveTo(ex + ux * 2 * scale, ey + uy * 2 * scale);
+    c.lineTo(ex - head * Math.cos(ang - Math.PI / 5.5), ey - head * Math.sin(ang - Math.PI / 5.5));
+    c.lineTo(ex - head * Math.cos(ang + Math.PI / 5.5), ey - head * Math.sin(ang + Math.PI / 5.5));
+    c.closePath();
+    c.fillStyle = "#fde047"; c.strokeStyle = "#0f172a"; c.lineWidth = 2 * scale; c.stroke(); c.fill();
+    c.restore();
+  }
+
+  function truncateCanvasText(c, text, maxWidth) {
+    if (c.measureText(text).width <= maxWidth) return text;
+    let out = text;
+    while (out.length > 2 && c.measureText(out + "…").width > maxWidth) out = out.slice(0, -1);
+    return out + "…";
+  }
+
+  function rectOverlapArea(a, b, pad = 0) {
+    const x1 = Math.max(a.x - pad, b.x), y1 = Math.max(a.y - pad, b.y);
+    const x2 = Math.min(a.x + a.w + pad, b.x + b.w), y2 = Math.min(a.y + a.h + pad, b.y + b.h);
+    return (x2 > x1 && y2 > y1) ? (x2 - x1) * (y2 - y1) : 0;
+  }
+
+  function rectCirclePenalty(rect, cx, cy, cr) {
+    const nx = clamp(cx, rect.x, rect.x + rect.w), ny = clamp(cy, rect.y, rect.y + rect.h);
+    const dist = Math.hypot(cx - nx, cy - ny);
+    return dist >= cr ? 0 : (cr - dist) * (cr - dist) * 16;
+  }
+
+  function computeNonOverlappingLabels(c, pinInfos, arrowGeoms, protectedRects, W, H, metrics) {
+    const { isCompact, fontSize, tagPadX, tagBoxH, pxRatio, arrowScale } = metrics;
+    const margin = (isCompact ? 4 : 8) * pxRatio;
+    const gap = (isCompact ? 4.5 : 7) * pxRatio;
+    const pinPad = (isCompact ? 3.5 : 6) * pxRatio;
+    const labelPad = (isCompact ? 5 : 6) * pxRatio;
+
+    c.save();
+    c.font = `800 ${Math.round(fontSize)}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif`;
+    const activePins = pinInfos.filter((p) => p.showTag && p.tagText);
+    activePins.forEach((p) => {
+      const maxTagWidth = isCompact ? (p.isCurrentPractice ? W * 0.88 : W * 0.54) : W * 0.34;
+      const maxTextW = Math.max(36 * pxRatio, maxTagWidth - tagPadX * 2);
+      p.renderTagText = isCompact ? truncateCanvasText(c, p.tagText, maxTextW) : p.tagText;
+      p.boxW = c.measureText(p.renderTagText).width + tagPadX * 2;
+      p.boxH = tagBoxH;
+    });
+    c.restore();
+
+    const defaultOrder = [
+      "top", "bottom", "left", "right",
+      "seam-right", "above-left", "above-right", "below-left", "below-right",
+      "under-left", "under-right",
+      "top-left", "top-right", "bottom-left", "bottom-right",
+      "far-top", "far-bottom", "far-left", "far-right"
+    ];
+
+    const makeCandidates = (p) => {
+      const { px, py, visualR, boxW, boxH } = p;
+      const map = {
+        "bottom":        { x: px - boxW / 2,                 y: py + visualR + gap },
+        "top":           { x: px - boxW / 2,                 y: py - visualR - gap - boxH },
+        "left":          { x: px - visualR - gap - boxW,     y: py - boxH / 2 },
+        "right":         { x: px + visualR + gap,            y: py - boxH / 2 },
+        "seam-right":    { x: px + visualR + gap,            y: py - boxH - gap * 0.45 },
+        "above-left":    { x: px - visualR - gap - boxW,     y: py - boxH * 0.92 },
+        "above-right":   { x: px + visualR + gap,            y: py - boxH * 0.92 },
+        "below-left":    { x: px - visualR - gap - boxW,     y: py + visualR * 0.88 },
+        "below-right":   { x: px + visualR + gap,            y: py + visualR * 0.88 },
+        "under-left":    { x: px - boxW * 0.92,              y: py + visualR * 1.45 + gap },
+        "under-right":   { x: px - boxW * 0.15,              y: py + visualR * 1.45 + gap },
+        "bottom-left":   { x: px - boxW * 0.86,              y: py + visualR + gap },
+        "bottom-right":  { x: px - boxW * 0.14,              y: py + visualR + gap },
+        "top-left":      { x: px - boxW * 0.86,              y: py - visualR - gap - boxH },
+        "top-right":     { x: px - boxW * 0.14,              y: py - visualR - gap - boxH },
+        "far-top":       { x: px - boxW / 2,                 y: py - visualR - gap * 2 - boxH * 1.95 },
+        "far-bottom":    { x: px - boxW / 2,                 y: py + visualR + gap * 2 + boxH * 0.95 },
+        "far-left":      { x: px - visualR - gap * 2 - boxW, y: py - visualR - boxH * 0.6 },
+        "far-right":     { x: px + visualR + gap * 2,        y: py - visualR - boxH * 0.6 }
+      };
+      const order = [];
+      if (p.labelPref && map[p.labelPref]) order.push(p.labelPref);
+      defaultOrder.forEach((k) => { if (!order.includes(k)) order.push(k); });
+      return order.map((k, rank) => ({ key: k, rank, rawX: map[k].x, rawY: map[k].y }));
+    };
+
+    const placementOrder = [...activePins].sort((a, b) => {
+      const priA = (a.isHighlight ? 0 : 1) * 10 + (a.labelPref && a.labelPref.startsWith("top") ? 0 : 1);
+      const priB = (b.isHighlight ? 0 : 1) * 10 + (b.labelPref && b.labelPref.startsWith("top") ? 0 : 1);
+      return priA - priB || a.idx - b.idx;
+    });
+
+    const placedBoxes = [];
+    placementOrder.forEach((p) => {
+      let bestBox = null, bestScore = Infinity;
+      for (const cand of makeCandidates(p)) {
+        const x = clamp(cand.rawX, margin, Math.max(margin, W - margin - p.boxW));
+        const y = clamp(cand.rawY, margin, Math.max(margin, H - margin - p.boxH));
+        const box = { x, y, w: p.boxW, h: p.boxH, pin: p };
+
+        let score = cand.rank * (isCompact ? 5 : 9) * pxRatio + Math.hypot(x - cand.rawX, y - cand.rawY) * 0.7;
+
+        for (const op of pinInfos) {
+          score += rectCirclePenalty(box, op.px, op.py, op.visualR + pinPad) * 160;
+          if (op.targetX != null) score += rectCirclePenalty(box, op.targetX, op.targetY, 13 * pxRatio) * 140;
+        }
+        for (const ag of arrowGeoms) {
+          for (const hp of ag.headSamples) score += rectCirclePenalty(box, hp.x, hp.y, 12 * arrowScale) * 230;
+          for (const sp of ag.shaftSamples) score += rectCirclePenalty(box, sp.x, sp.y, 6.5 * arrowScale) * 55;
+        }
+        for (const pz of protectedRects) score += rectOverlapArea(box, pz, 2 * pxRatio) * 145;
+        for (const ob of placedBoxes) score += rectOverlapArea(box, ob, labelPad) * 195;
+        score += Math.hypot((x + p.boxW / 2) - p.px, (y + p.boxH / 2) - p.py) * 0.06;
+
+        if (score < bestScore) { bestScore = score; bestBox = box; }
+      }
+      if (bestBox) { p.labelBox = bestBox; placedBoxes.push(bestBox); }
+    });
+
+    for (let iter = 0; iter < 8; iter++) {
+      let moved = false;
+      for (let i = 0; i < placedBoxes.length; i++) {
+        for (let j = i + 1; j < placedBoxes.length; j++) {
+          const a = placedBoxes[i], b = placedBoxes[j];
+          const ox = Math.min(a.x + a.w + labelPad, b.x + b.w) - Math.max(a.x - labelPad, b.x);
+          const oy = Math.min(a.y + a.h + labelPad, b.y + b.h) - Math.max(a.y - labelPad, b.y);
+          if (ox > 0 && oy > 0) {
+            moved = true;
+            if (oy <= ox) {
+              const dir = (a.y + a.h / 2) <= (b.y + b.h / 2) ? -1 : 1, shift = oy / 2 + 1;
+              a.y = clamp(a.y + dir * shift, margin, Math.max(margin, H - margin - a.h));
+              b.y = clamp(b.y - dir * shift, margin, Math.max(margin, H - margin - b.h));
+            } else {
+              const dir = (a.x + a.w / 2) <= (b.x + b.w / 2) ? -1 : 1, shift = ox / 2 + 1;
+              a.x = clamp(a.x + dir * shift, margin, Math.max(margin, W - margin - a.w));
+              b.x = clamp(b.x - dir * shift, margin, Math.max(margin, W - margin - b.w));
+            }
+          }
+        }
+      }
+      if (!moved) break;
+    }
+    return placedBoxes;
+  }
+
+  function drawPlacedPinLabel(c, box, metrics) {
+    const { fontSize, pxRatio, isCompact } = metrics, p = box.pin;
+    const nearX = clamp(p.px, box.x + 6 * pxRatio, box.x + box.w - 6 * pxRatio);
+    const nearY = clamp(p.py, box.y + 4 * pxRatio, box.y + box.h - 4 * pxRatio);
+    const dist = Math.hypot(nearX - p.px, nearY - p.py);
+    if (dist > p.visualR + (isCompact ? 10 : 13) * pxRatio) {
+      const ux = (nearX - p.px) / dist, uy = (nearY - p.py) / dist;
+      c.save();
+      c.beginPath(); c.moveTo(p.px + ux * (p.visualR + pxRatio), p.py + uy * (p.visualR + pxRatio)); c.lineTo(nearX, nearY);
+      c.strokeStyle = "rgba(15, 23, 42, 0.85)"; c.lineWidth = (isCompact ? 3.2 : 4) * pxRatio; c.lineCap = "round"; c.stroke();
+      c.strokeStyle = p.isHighlight ? "#fde047" : "#f97316"; c.lineWidth = (isCompact ? 1.5 : 2) * pxRatio; c.stroke();
+      c.restore();
+    }
+    c.save();
+    roundRectPath(c, box.x, box.y, box.w, box.h, 999);
+    c.fillStyle = p.isHighlight ? "#0f172a" : "rgba(15, 23, 42, 0.92)"; c.fill();
+    c.lineWidth = (isCompact ? 1.6 : 2) * pxRatio;
+    c.strokeStyle = p.isHighlight ? "#fde047" : "#f97316"; c.stroke();
+    c.font = `800 ${Math.round(fontSize)}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif`;
+    c.fillStyle = "#ffffff"; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(p.renderTagText, box.x + box.w / 2, box.y + box.h / 2 + 0.5 * pxRatio);
+    c.restore();
+  }
+
+  function renderAnnotatedScene(c, img, W, H, options) {
+    const {
+      steps, mode, practiceIdx, practiceCompleted, selectedStepIdx,
+      hoverIdx, draggingIdx, showArrows, showTags, pulsePhase = 0,
+      isExport = false, cssWidth = W, viewRect = FULL_VIEW, protectedZones = []
+    } = options;
+
+    const pxRatio = W / Math.max(1, cssWidth);
+    const metrics = getPinMetrics(cssWidth, pxRatio);
+    const { pinRadius, arrowScale, isCompact } = metrics;
+    const ringPad = (isCompact ? 2.2 : 4.2) * pxRatio;
+    const drawRect = getImageDrawRect(W, H, img.naturalWidth, img.naturalHeight, viewRect, isCompact, isExport, pxRatio);
+
+    c.fillStyle = "#0f172a";
+    c.fillRect(0, 0, W, H);
+    const srcX = (viewRect.sx / 1000) * img.naturalWidth, srcY = (viewRect.sy / 1000) * img.naturalHeight;
+    const srcW = (viewRect.sw / 1000) * img.naturalWidth, srcH = (viewRect.sh / 1000) * img.naturalHeight;
+    c.save();
+    if (isCompact && !isExport) {
+      roundRectPath(c, drawRect.x, drawRect.y, drawRect.w, drawRect.h, 8 * pxRatio);
+      c.clip();
+    }
+    c.drawImage(img, srcX, srcY, srcW, srcH, drawRect.x, drawRect.y, drawRect.w, drawRect.h);
+    c.restore();
+
+    const toPxX = (nx) => drawRect.x + ((nx - viewRect.sx) / viewRect.sw) * drawRect.w;
+    const toPxY = (ny) => drawRect.y + ((ny - viewRect.sy) / viewRect.sh) * drawRect.h;
+
+    if (mode === "practice" && steps.length > 0 && !practiceCompleted) {
+      const active = steps[practiceIdx];
+      if (active) {
+        const ax = toPxX(active.x), ay = toPxY(active.y);
+        c.save();
+        const spot = c.createRadialGradient(ax, ay, pinRadius * 1.6, ax, ay, Math.max(W, H) * 0.52);
+        spot.addColorStop(0, "rgba(15, 23, 42, 0.0)");
+        spot.addColorStop(0.42, "rgba(15, 23, 42, 0.14)");
+        spot.addColorStop(1, "rgba(15, 23, 42, 0.34)");
+        c.fillStyle = spot; c.fillRect(0, 0, W, H);
+        c.restore();
+      }
+    }
+
+    const pinInfos = steps.map((step, idx) => {
+      const px = toPxX(step.x), py = toPxY(step.y);
+      const isPractice = mode === "practice";
+      const isCurrentPractice = isPractice && !practiceCompleted && idx === practiceIdx;
+      const isDonePractice = isPractice && (practiceCompleted || idx < practiceIdx);
+      const isFuturePractice = isPractice && !practiceCompleted && idx > practiceIdx;
+      const isEditFocus = !isPractice && !isExport && (idx === selectedStepIdx || idx === hoverIdx || idx === draggingIdx);
+      const r = isCurrentPractice ? pinRadius * 1.15 : (idx === draggingIdx ? pinRadius * 1.12 : pinRadius);
+      const shouldShowTag = showTags && (!isPractice || isCurrentPractice || practiceCompleted) && Boolean(step.label);
+      const tagText = shouldShowTag
+        ? (isCurrentPractice && step.action ? `${circledNum(idx)} ${step.label} • ${step.action}` : `${circledNum(idx)} ${step.label}`)
+        : "";
+
+      return {
+        step, idx, px, py, r, visualR: r + ringPad,
+        targetX: step.pointerTo ? toPxX(step.pointerTo.x) : null,
+        targetY: step.pointerTo ? toPxY(step.pointerTo.y) : null,
+        isPractice, isCurrentPractice, isDonePractice, isFuturePractice,
+        isHighlight: isCurrentPractice || isEditFocus,
+        labelPref: step.labelPref || "top", showTag: shouldShowTag, tagText
+      };
+    });
+
+    const arrowGeoms = [];
+    if (showArrows && pinInfos.length > 1) {
+      for (let i = 0; i < pinInfos.length - 1; i++) {
+        const p1 = pinInfos[i], p2 = pinInfos[i + 1];
+        const g = buildArrowGeometry(p1.px, p1.py, p2.px, p2.py, p1.visualR, p2.visualR, arrowScale, p1.step.arrowCurve, i % 2 === 0 ? -1 : 1);
+        if (!g) continue;
+        let alpha = 0.95;
+        if (mode === "practice" && !practiceCompleted) {
+          if (i < practiceIdx) alpha = 0.78;
+          else if (i === practiceIdx) alpha = 0.65;
+          else alpha = 0.45;
+        }
+        g.alpha = alpha;
+        arrowGeoms.push(g);
+      }
+    }
+    arrowGeoms.forEach((g) => drawArrowFromGeom(c, g, arrowScale, g.alpha));
+
+    pinInfos.forEach((p) => {
+      if (p.targetX != null && p.targetY != null) {
+        drawTargetPointer(c, p.px, p.py, p.targetX, p.targetY, p.visualR, arrowScale, pxRatio, p.isFuturePractice ? 0.68 : 1);
+      }
+    });
+
+    pinInfos.forEach((p) => {
+      const { px, py, r, idx, isCurrentPractice, isDonePractice, isFuturePractice, isHighlight } = p;
+      c.save();
+      if (isCurrentPractice) {
+        [pulsePhase % 1, (pulsePhase + 0.5) % 1].forEach((ph) => {
+          c.beginPath(); c.arc(px, py, r + ph * (isCompact ? 20 : 32) * pxRatio, 0, Math.PI * 2);
+          c.strokeStyle = `rgba(250, 204, 21, ${(1 - ph) * 0.92})`; c.lineWidth = (isCompact ? 3.0 : 4.5) * pxRatio; c.stroke();
+        });
+      }
+      if (isFuturePractice) c.globalAlpha = 0.80;
+
+      c.shadowColor = "rgba(0, 0, 0, 0.55)"; c.shadowBlur = (isCompact ? 7 : 12) * pxRatio; c.shadowOffsetY = (isCompact ? 2 : 3) * pxRatio;
+      c.beginPath(); c.arc(px, py, r + ringPad, 0, Math.PI * 2); c.fillStyle = "#0f172a"; c.fill();
+
+      c.shadowColor = "transparent";
+      c.beginPath(); c.arc(px, py, r + ringPad * 0.55, 0, Math.PI * 2);
+      c.fillStyle = isHighlight ? "#fde047" : (isFuturePractice ? "#e2e8f0" : "#ffffff"); c.fill();
+
+      c.beginPath(); c.arc(px, py, Math.max(2, r - (isCompact ? 1.0 : 1.5) * pxRatio), 0, Math.PI * 2);
+      if (isDonePractice) c.fillStyle = "#16a34a";
+      else if (isFuturePractice) c.fillStyle = "#334155";
+      else {
+        const g = c.createLinearGradient(px - r, py - r, px + r, py + r);
+        g.addColorStop(0, "#fb923c"); g.addColorStop(1, "#ea580c");
+        c.fillStyle = g;
+      }
+      c.fill();
+
+      c.fillStyle = "#ffffff";
+      c.font = `900 ${Math.round(r * 1.1)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(isDonePractice ? "✓" : String(idx + 1), px, py + 0.8 * pxRatio);
+      c.restore();
+    });
+
+    const protectedRects = protectedZones.map(([x1, y1, x2, y2]) => ({
+      x: toPxX(x1), y: toPxY(y1), w: toPxX(x2) - toPxX(x1), h: toPxY(y2) - toPxY(y1)
+    }));
+
+    if (showTags && pinInfos.some((p) => p.showTag && p.tagText)) {
+      computeNonOverlappingLabels(c, pinInfos, arrowGeoms, protectedRects, W, H, metrics)
+        .forEach((box) => drawPlacedPinLabel(c, box, metrics));
+    }
+  }
+
+  const activeProtectedZones = () => (!state.isCustomImage && state.activePresetKey && PRESETS[state.activePresetKey]?.protectedZones) || [];
+
+  function drawCanvas(pulsePhase = 0) {
+    if (!state.imageObj) return;
+    renderAnnotatedScene(ctx, state.imageObj, canvas.width, canvas.height, {
+      steps: state.steps, mode: state.mode, practiceIdx: state.practiceIdx, practiceCompleted: state.practiceCompleted,
+      selectedStepIdx: state.selectedStepIdx, hoverIdx: state.hoverIdx, draggingIdx: state.draggingIdx,
+      showArrows: state.showArrows, showTags: state.showTags, pulsePhase, isExport: false,
+      cssWidth: state.canvasCssWidth || canvas.clientWidth || canvas.width,
+      viewRect: state.activeViewRect || FULL_VIEW,
+      protectedZones: activeProtectedZones()
+    });
+  }
+
+  function startPulseLoop() {
+    stopPulseLoop();
+    const start = performance.now();
+    const tick = (now) => {
+      if (state.mode !== "practice" || state.practiceCompleted || !state.steps.length) { state.rafId = null; drawCanvas(0); return; }
+      drawCanvas(((now - start) / 1400) % 1);
+      state.rafId = requestAnimationFrame(tick);
+    };
+    state.rafId = requestAnimationFrame(tick);
+  }
+  function stopPulseLoop() { if (state.rafId !== null) { cancelAnimationFrame(state.rafId); state.rafId = null; } }
+
+  /* 9. POINTER INTERACTION */
+  function getCanvasNormCoords(evt) {
+    const rect = canvas.getBoundingClientRect();
+    const cssX = evt.clientX - rect.left, cssY = evt.clientY - rect.top;
+    const v = state.activeViewRect || FULL_VIEW;
+    const dr = getCssDrawRect(rect.width, rect.height);
+    return {
+      cssX, cssY, rectW: rect.width, rectH: rect.height, drawRect: dr,
+      normX: clamp(v.sx + ((cssX - dr.x) / dr.w) * v.sw, 15, 985),
+      normY: clamp(v.sy + ((cssY - dr.y) / dr.h) * v.sh, 15, 985)
+    };
+  }
+
+  function hitTestPin(cssX, cssY, rectW, rectH) {
+    const v = state.activeViewRect || FULL_VIEW;
+    const dr = getCssDrawRect(rectW, rectH);
+    const hitRadius = Math.max(22, getPinMetrics(rectW, 1).pinRadiusCss * 1.5);
+    for (let i = state.steps.length - 1; i >= 0; i--) {
+      const px = dr.x + ((state.steps[i].x - v.sx) / v.sw) * dr.w;
+      const py = dr.y + ((state.steps[i].y - v.sy) / v.sh) * dr.h;
+      if (Math.hypot(cssX - px, cssY - py) <= hitRadius) return i;
+    }
+    return -1;
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!state.imageObj) return;
+    const { cssX, cssY, rectW, rectH, drawRect, normX, normY } = getCanvasNormCoords(e);
+    const v = state.activeViewRect || FULL_VIEW;
+
+    if (state.mode === "practice") {
+      if (!state.steps.length || state.practiceCompleted) return;
+      const active = state.steps[state.practiceIdx];
+      const ax = drawRect.x + ((active.x - v.sx) / v.sw) * drawRect.w;
+      const ay = drawRect.y + ((active.y - v.sy) / v.sh) * drawRect.h;
+      const hitR = Math.max(30, getPinMetrics(rectW, 1).pinRadiusCss * 2.1);
+      if (Math.hypot(cssX - ax, cssY - ay) <= hitR) {
+        if (state.practiceIdx < state.steps.length - 1) {
+          setPracticeFeedbackKey("tapCorrect", [state.practiceIdx + 1], "#86efac");
+          setTimeout(() => goPracticeStep(state.practiceIdx + 1), 320);
+        } else {
+          state.practiceCompleted = true;
+          setPracticeFeedbackKey("tapDone", [], "#86efac");
+          renderPracticeCard(); drawCanvas(0);
+          if (state.autoSpeak) speakText(t("allDoneDesc"));
+        }
+      } else { setPracticeFeedbackKey("tapHint", [], "#fde047"); }
+      return;
+    }
+
+    if (state.addPinMode) {
+      const idx = state.steps.length;
+      state.steps.push({ id: `manual-${Date.now()}`, x: Math.round(normX), y: Math.round(normY), label: t("newPinLabel", idx + 1), action: t("newPinAction"), instruction: t("newPinInstr"), tip: "" });
+      state.selectedStepIdx = idx; state.addPinMode = false;
+      updateModeUI(); renderStepsList(); renderPracticeCard(); resizeAndDrawCanvas();
+      showToastKey("pinAdded", [idx + 1]);
+      return;
+    }
+
+    const hitIdx = hitTestPin(cssX, cssY, rectW, rectH);
+    if (hitIdx !== -1) {
+      state.draggingIdx = hitIdx; state.selectedStepIdx = hitIdx;
+      canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing";
+      highlightSelectedStepCard(); drawCanvas();
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!state.imageObj) return;
+    const { cssX, cssY, rectW, rectH, normX, normY } = getCanvasNormCoords(e);
+    if (state.draggingIdx !== -1) {
+      const step = state.steps[state.draggingIdx];
+      step.x = Math.round(normX); step.y = Math.round(normY);
+      if (step.pointerTo && Math.hypot(step.x - step.pointerTo.x, step.y - step.pointerTo.y) > 180) step.pointerTo = null;
+      drawCanvas();
+      return;
+    }
+    if (state.mode === "practice") { canvas.style.cursor = "pointer"; return; }
+    if (state.addPinMode) { canvas.style.cursor = "crosshair"; return; }
+    const hitIdx = hitTestPin(cssX, cssY, rectW, rectH);
+    if (hitIdx !== state.hoverIdx) { state.hoverIdx = hitIdx; canvas.style.cursor = hitIdx !== -1 ? "grab" : "default"; drawCanvas(); }
+  });
+
+  function endDrag(e) {
+    if (state.draggingIdx !== -1) {
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      state.draggingIdx = -1; canvas.style.cursor = state.hoverIdx !== -1 ? "grab" : "default"; drawCanvas();
+    }
+  }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+
+  /* 10. STEP EDITOR LIST */
+  const highlightSelectedStepCard = () => document.querySelectorAll(".step-item").forEach((el, idx) => el.classList.toggle("active-card", idx === state.selectedStepIdx));
+
+  function renderStepsList() {
+    dom.stepCountBadge.textContent = t("stepsCount", state.steps.length);
+    dom.stepsList.innerHTML = "";
+    if (!state.steps.length) {
+      const empty = document.createElement("div");
+      empty.style.cssText = "padding: 20px; text-align: center; color: var(--ink-subtle); font-size: 13.5px; background: var(--surface-soft); border-radius: 10px; border: 1px dashed var(--border-strong);";
+      empty.textContent = t("noSteps"); dom.stepsList.appendChild(empty); return;
+    }
+    state.steps.forEach((step, idx) => {
+      const row = document.createElement("div");
+      row.className = "step-item" + (idx === state.selectedStepIdx ? " active-card" : "");
+
+      const numBtn = document.createElement("button");
+      numBtn.type = "button"; numBtn.className = "step-circle"; numBtn.textContent = String(idx + 1); numBtn.title = t("toolHighlight");
+      numBtn.addEventListener("click", () => { state.selectedStepIdx = idx; highlightSelectedStepCard(); drawCanvas(); speakStep(idx); });
+
+      const fields = document.createElement("div"); fields.className = "step-fields";
+      const inlineRow = document.createElement("div"); inlineRow.className = "step-inline-row";
+
+      const labelInput = document.createElement("input");
+      labelInput.className = "step-mini-input bold"; labelInput.value = step.label; labelInput.placeholder = t("labelPlaceholder");
+      labelInput.addEventListener("input", () => { step.label = labelInput.value; delete step.presetStepIdx; drawCanvas(); renderPracticeCard(); });
+
+      const actionInput = document.createElement("input");
+      actionInput.className = "step-mini-input"; actionInput.value = step.action; actionInput.placeholder = t("actionPlaceholder");
+      actionInput.addEventListener("input", () => { step.action = actionInput.value; delete step.presetStepIdx; drawCanvas(); renderPracticeCard(); });
+
+      inlineRow.appendChild(labelInput); inlineRow.appendChild(actionInput);
+
+      const instrInput = document.createElement("textarea");
+      instrInput.className = "step-mini-textarea"; instrInput.rows = 1; instrInput.value = step.instruction; instrInput.placeholder = t("instrPlaceholder");
+      instrInput.addEventListener("input", () => { step.instruction = instrInput.value; delete step.presetStepIdx; autoSizeTextarea(instrInput); renderPracticeCard(); });
+
+      fields.appendChild(inlineRow); fields.appendChild(instrInput);
+
+      const tools = document.createElement("div"); tools.className = "step-item-tools";
+      const mkTool = (txt, title, cls, fn) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "icon-btn " + (cls || "");
+        b.textContent = txt; b.title = title; b.addEventListener("click", fn); return b;
+      };
+      tools.appendChild(mkTool("🔊", t("toolSpeak"), "", () => speakStep(idx)));
+      tools.appendChild(mkTool("↑", t("toolMoveUp"), "", () => {
+        if (idx === 0) return;
+        [state.steps[idx - 1], state.steps[idx]] = [state.steps[idx], state.steps[idx - 1]];
+        state.selectedStepIdx = idx - 1; renderStepsList(); renderPracticeCard(); drawCanvas();
+      }));
+      tools.appendChild(mkTool("↓", t("toolMoveDown"), "", () => {
+        if (idx === state.steps.length - 1) return;
+        [state.steps[idx + 1], state.steps[idx]] = [state.steps[idx], state.steps[idx + 1]];
+        state.selectedStepIdx = idx + 1; renderStepsList(); renderPracticeCard(); drawCanvas();
+      }));
+      tools.appendChild(mkTool("✕", t("toolRemove"), "danger", () => {
+        state.steps.splice(idx, 1);
+        state.selectedStepIdx = Math.max(0, Math.min(state.selectedStepIdx, state.steps.length - 1));
+        state.practiceIdx = Math.max(0, Math.min(state.practiceIdx, state.steps.length - 1));
+        renderStepsList(); renderPracticeCard(); resizeAndDrawCanvas();
+      }));
+
+      row.appendChild(numBtn); row.appendChild(fields); row.appendChild(tools);
+      dom.stepsList.appendChild(row); autoSizeTextarea(instrInput);
+    });
+    requestAnimationFrame(autoSizeAllTextareas);
+  }
+
+  /* 11. PRACTICE MODE & TTS */
+  function updateModeUI() {
+    const isPractice = state.mode === "practice";
+    dom.tabEdit.classList.toggle("active", !isPractice);
+    dom.tabPractice.classList.toggle("active", isPractice);
+    dom.practiceCard.classList.toggle("show", isPractice);
+    dom.stepsEditorCard.style.display = isPractice ? "none" : "block";
+    dom.addPinModeBtn.style.display = isPractice ? "none" : "inline-flex";
+    dom.addPinModeBtn.classList.toggle("btn-active", state.addPinMode);
+    dom.addPinModeBtn.querySelector("[data-i18n]").textContent = state.addPinMode ? t("addPinBtnActive") : t("addPinBtn");
+
+    if (isPractice) { dom.canvasBanner.textContent = t("bannerPractice"); renderPracticeCard(); startPulseLoop(); }
+    else { stopPulseLoop(); dom.canvasBanner.textContent = state.addPinMode ? t("bannerAdd") : t("bannerEdit"); drawCanvas(0); requestAnimationFrame(autoSizeAllTextareas); }
+  }
+
+  function renderPracticeCard() {
+    dom.practiceDots.innerHTML = "";
+    if (!state.steps.length) {
+      dom.practiceStepBadge.textContent = "0 / 0"; dom.practiceActionPill.textContent = "—";
+      dom.practiceButtonName.textContent = t("noSteps"); dom.practiceInstruction.textContent = "";
+      dom.practiceTip.style.display = "none"; dom.prevStepBtn.disabled = true; dom.nextStepBtn.disabled = true; return;
+    }
+    state.steps.forEach((_, i) => {
+      const d = document.createElement("button"); d.type = "button";
+      d.className = "prog-dot" + (state.practiceCompleted || i < state.practiceIdx ? " done" : (i === state.practiceIdx ? " active" : ""));
+      d.textContent = (state.practiceCompleted || i < state.practiceIdx) ? "✓" : String(i + 1);
+      d.addEventListener("click", () => goPracticeStep(i)); dom.practiceDots.appendChild(d);
+    });
+    if (state.practiceCompleted) {
+      dom.practiceStepBadge.textContent = "✓"; dom.practiceActionPill.textContent = "100%";
+      dom.practiceButtonName.textContent = t("allDoneTitle"); dom.practiceInstruction.textContent = t("allDoneDesc");
+      dom.practiceTip.style.display = "none"; dom.prevStepBtn.disabled = false; dom.nextStepBtn.disabled = true; return;
+    }
+    const step = state.steps[state.practiceIdx];
+    dom.practiceStepBadge.textContent = t("stepOf", state.practiceIdx + 1, state.steps.length);
+    dom.practiceActionPill.textContent = step.action || t("newPinAction");
+    dom.practiceButtonName.textContent = `${circledNum(state.practiceIdx)} ${step.label}`;
+    dom.practiceInstruction.textContent = step.instruction;
+    if (step.tip) { dom.practiceTip.textContent = "💡 " + step.tip; dom.practiceTip.style.display = "block"; }
+    else { dom.practiceTip.style.display = "none"; }
+    dom.prevStepBtn.disabled = state.practiceIdx === 0; dom.nextStepBtn.disabled = false;
+    dom.nextStepBtn.innerHTML = state.practiceIdx === state.steps.length - 1 ? `<span>${t("finishBtn")}</span>` : `<span>${t("nextBtn")}</span> →`;
+  }
+
+  function goPracticeStep(idx) {
+    if (!state.steps.length) return;
+    state.practiceCompleted = false; state.practiceIdx = clamp(idx, 0, state.steps.length - 1);
+    clearPracticeFeedback(); renderPracticeCard(); startPulseLoop();
+    if (state.mode === "practice" && state.autoSpeak) speakStep(state.practiceIdx);
+  }
+
+  let availableVoices = [];
+  const refreshVoices = () => { if ("speechSynthesis" in window) availableVoices = window.speechSynthesis.getVoices() || []; };
+  if ("speechSynthesis" in window) { refreshVoices(); window.speechSynthesis.onvoiceschanged = refreshVoices; }
+  const pickVoice = (lang) => availableVoices.find((v) => v.lang && v.lang.toLowerCase().startsWith(lang === "zh" ? "zh-cn" : "en-us"))
+    || availableVoices.find((v) => v.lang && v.lang.toLowerCase().startsWith(lang === "zh" ? "zh" : "en")) || null;
+  function stopSpeaking() { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); state.isSpeaking = false; dom.stopSpeakBtn.style.display = "none"; }
+  function speakText(text) {
+    if (!("speechSynthesis" in window)) { showToastKey("ttsUnsupported"); return; }
+    if (!text) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = state.lang === "zh" ? "zh-CN" : "en-US";
+    const voice = pickVoice(state.lang); if (voice) u.voice = voice;
+    u.rate = state.ttsRate; u.pitch = 1.0;
+    u.onstart = () => { state.isSpeaking = true; dom.stopSpeakBtn.style.display = "inline-flex"; };
+    u.onend = u.onerror = () => { state.isSpeaking = false; dom.stopSpeakBtn.style.display = "none"; };
+    window.speechSynthesis.speak(u);
+  }
+  const formatStepSpeech = (s, i) => state.lang === "zh"
+    ? `第 ${i + 1} 步，${s.label}，${s.action}。${s.instruction}${s.tip ? " 注意：" + s.tip : ""}`
+    : `Step ${i + 1}: ${s.label}. ${s.action}. ${s.instruction}${s.tip ? " Tip: " + s.tip : ""}`;
+  const speakStep = (i) => { const s = state.steps[i]; if (s) speakText(formatStepSpeech(s, i)); };
+  const speakAllSteps = () => {
+    if (!state.steps.length) return;
+    const intro = state.lang === "zh" ? `操作目标：${state.goal}。一共 ${state.steps.length} 步。` : `Goal: ${state.goal}. There are ${state.steps.length} steps.`;
+    speakText(intro + " " + state.steps.map((s, i) => formatStepSpeech(s, i)).join(" "));
+  };
+
+  /* 12. EXPORT PNG (FULL UNCROPPED IMAGE WITH PROTECTED ZONES) */
+  function wrapMixedText(c, text, maxWidth) {
+    const lines = [];
+    for (const para of String(text || "").split(/\n+/)) {
+      const tokens = para.match(/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]|[^\s\u4e00-\u9fff]+|\s+/g) || [];
+      let line = "";
+      for (const tok of tokens) {
+        if (c.measureText(line + tok).width > maxWidth && line.trim()) { lines.push(line.trimEnd()); line = tok.trimStart(); }
+        else line += tok;
+      }
+      if (line.trim()) lines.push(line.trimEnd());
+    }
+    return lines;
+  }
+  function downloadCanvasPng(exportCanvas, filename) {
+    const link = document.createElement("a"); link.download = filename; link.href = exportCanvas.toDataURL("image/png");
+    document.body.appendChild(link); link.click(); document.body.removeChild(link);
+  }
+
+  function exportAnnotatedPhotoOnly() {
+    if (!state.imageObj) return;
+    const outW = Math.max(1200, state.imageObj.naturalWidth), outH = Math.round(outW * (state.imageObj.naturalHeight / state.imageObj.naturalWidth));
+    const off = document.createElement("canvas"); off.width = outW; off.height = outH;
+    renderAnnotatedScene(off.getContext("2d"), state.imageObj, outW, outH, {
+      steps: state.steps, mode: "edit", practiceIdx: 0, practiceCompleted: false, selectedStepIdx: -1, hoverIdx: -1, draggingIdx: -1,
+      showArrows: state.showArrows, showTags: state.showTags, isExport: true, cssWidth: outW,
+      viewRect: FULL_VIEW, protectedZones: activeProtectedZones()
+    });
+    downloadCanvasPng(off, `buttonpin-photo-${Date.now()}.png`);
+    showToastKey("exportedPhoto");
+  }
+
+  function exportFullGuideCardPNG() {
+    if (!state.imageObj) return;
+    const W = 1400, pad = 44, contentW = W - pad * 2, headerH = 136, footerH = 64;
+    const imgW = contentW, imgH = Math.round(imgW * (state.imageObj.naturalHeight / state.imageObj.naturalWidth));
+    const mctx = document.createElement("canvas").getContext("2d");
+    const stepLayouts = state.steps.map((step) => {
+      mctx.font = '600 26px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+      const instrLines = wrapMixedText(mctx, step.instruction, contentW - 140);
+      mctx.font = '600 21px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+      const tipLines = step.tip ? wrapMixedText(mctx, "💡 " + step.tip, contentW - 156) : [];
+      return { step, instrLines, tipLines, rowH: 56 + instrLines.length * 36 + (tipLines.length ? tipLines.length * 30 + 22 : 0) + 26 };
+    });
+
+    const totalH = headerH + 28 + imgH + 36 + stepLayouts.reduce((sum, s) => sum + s.rowH + 18, 0) + footerH + 24;
+    const out = document.createElement("canvas"); out.width = W; out.height = totalH;
+    const octx = out.getContext("2d");
+
+    octx.fillStyle = "#f1f5f9"; octx.fillRect(0, 0, W, totalH);
+    octx.fillStyle = "#0f172a"; octx.fillRect(0, 0, W, headerH);
+    octx.fillStyle = "#f97316"; octx.fillRect(0, headerH - 8, W, 8);
+    octx.beginPath(); octx.arc(pad + 32, headerH / 2 - 4, 30, 0, Math.PI * 2); octx.fillStyle = "#f97316"; octx.fill();
+    octx.fillStyle = "#ffffff"; octx.font = "900 32px sans-serif"; octx.textAlign = "center"; octx.textBaseline = "middle"; octx.fillText("①", pad + 32, headerH / 2 - 2);
+
+    octx.textAlign = "left"; octx.textBaseline = "alphabetic"; octx.fillStyle = "#ffffff";
+    octx.font = '900 36px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+    const goalTitle = state.goal || t("exportDefaultGoal");
+    octx.fillText(goalTitle.length > 48 ? goalTitle.slice(0, 47) + "…" : goalTitle, pad + 82, 68);
+    octx.fillStyle = "#cbd5e1"; octx.font = '600 21px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+    octx.fillText(t("exportHeaderSub"), pad + 82, 106);
+
+    const imgY = headerH + 28, photoCanvas = document.createElement("canvas");
+    photoCanvas.width = imgW; photoCanvas.height = imgH;
+    renderAnnotatedScene(photoCanvas.getContext("2d"), state.imageObj, imgW, imgH, {
+      steps: state.steps, mode: "edit", practiceIdx: 0, practiceCompleted: false, selectedStepIdx: -1, hoverIdx: -1, draggingIdx: -1,
+      showArrows: state.showArrows, showTags: state.showTags, isExport: true, cssWidth: imgW,
+      viewRect: FULL_VIEW, protectedZones: activeProtectedZones()
+    });
+    octx.save(); roundRectPath(octx, pad, imgY, imgW, imgH, 20); octx.clip(); octx.drawImage(photoCanvas, pad, imgY, imgW, imgH); octx.restore();
+    roundRectPath(octx, pad, imgY, imgW, imgH, 20); octx.strokeStyle = "#cbd5e1"; octx.lineWidth = 3; octx.stroke();
+
+    let curY = imgY + imgH + 36;
+    stepLayouts.forEach(({ step, instrLines, tipLines, rowH }, idx) => {
+      roundRectPath(octx, pad, curY, contentW, rowH, 18); octx.fillStyle = "#ffffff"; octx.fill(); octx.strokeStyle = "#e2e8f0"; octx.lineWidth = 2.5; octx.stroke();
+      roundRectPath(octx, pad, curY, 10, rowH, 8); octx.fillStyle = "#f97316"; octx.fill();
+      const cx = pad + 58, cy = curY + 52;
+      octx.beginPath(); octx.arc(cx, cy, 30, 0, Math.PI * 2); octx.fillStyle = "#f97316"; octx.fill();
+      octx.fillStyle = "#ffffff"; octx.font = "900 32px sans-serif"; octx.textAlign = "center"; octx.textBaseline = "middle"; octx.fillText(String(idx + 1), cx, cy + 1);
+
+      const textX = pad + 110; octx.textAlign = "left"; octx.textBaseline = "middle"; octx.fillStyle = "#0f172a";
+      octx.font = '900 30px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+      const labelTxt = step.label || t("newPinLabel", idx + 1); octx.fillText(labelTxt, textX, curY + 42);
+
+      if (step.action) {
+        const labelW = octx.measureText(labelTxt).width;
+        octx.font = '800 22px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+        const actW = octx.measureText(step.action).width + 28, pillX = Math.min(textX + labelW + 18, W - pad - actW - 14);
+        roundRectPath(octx, pillX, curY + 23, actW, 38, 999); octx.fillStyle = "#fef08a"; octx.fill(); octx.strokeStyle = "#eab308"; octx.lineWidth = 2; octx.stroke();
+        octx.fillStyle = "#713f12"; octx.textAlign = "center"; octx.fillText(step.action, pillX + actW / 2, curY + 43);
+      }
+
+      octx.textAlign = "left"; octx.textBaseline = "alphabetic"; octx.fillStyle = "#1e293b";
+      octx.font = '600 26px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+      let lineY = curY + 92;
+      instrLines.forEach((ln) => { octx.fillText(ln, textX, lineY); lineY += 36; });
+
+      if (tipLines.length) {
+        const tipBoxY = lineY - 12, tipBoxH = tipLines.length * 30 + 18;
+        roundRectPath(octx, textX, tipBoxY, contentW - 134, tipBoxH, 10); octx.fillStyle = "#fffbeb"; octx.fill(); octx.strokeStyle = "#fde68a"; octx.lineWidth = 2; octx.stroke();
+        octx.fillStyle = "#92400e"; octx.font = '600 21px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+        let ty = tipBoxY + 30; tipLines.forEach((ln) => { octx.fillText(ln, textX + 14, ty); ty += 30; });
+      }
+      curY += rowH + 18;
+    });
+
+    octx.fillStyle = "#64748b"; octx.font = '600 19px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+    octx.textAlign = "center"; octx.fillText(t("exportFooter"), W / 2, totalH - 28);
+    downloadCanvasPng(out, `buttonpin-guide-${Date.now()}.png`);
+    showToastKey("exportedCard");
+  }
+
+  /* 13. EVENTS & BOOT */
+  dom.langToggleBtn.addEventListener("click", () => { stopSpeaking(); state.lang = state.lang === "en" ? "zh" : "en"; localStorage.setItem(STORAGE_KEY_LANG, state.lang); applyLanguage(); });
+  document.querySelectorAll(".preset-btn").forEach((btn) => btn.addEventListener("click", () => loadPreset(btn.dataset.preset, true)));
+  dom.photoInput.addEventListener("change", (e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(f); dom.photoInput.value = ""; });
+  ["dragenter", "dragover"].forEach((ev) => dom.dropzone.addEventListener(ev, (e) => { e.preventDefault(); dom.dropzone.classList.add("dragover"); }));
+  ["dragleave", "drop"].forEach((ev) => dom.dropzone.addEventListener(ev, (e) => { e.preventDefault(); dom.dropzone.classList.remove("dragover"); }));
+  dom.dropzone.addEventListener("drop", (e) => { const f = e.dataTransfer?.files?.[0]; if (f) handleFileUpload(f); });
+  dom.goalInput.addEventListener("input", () => { state.goal = dom.goalInput.value; });
+  dom.generateBtn.addEventListener("click", generateGuide);
+
+  dom.apiKeyInput.value = state.apiKey; dom.modelSelect.value = state.model;
+  dom.apiKeyInput.addEventListener("input", () => {
+    state.apiKey = dom.apiKeyInput.value.trim();
+    if (state.apiKey) localStorage.setItem(STORAGE_KEY_API, state.apiKey); else localStorage.removeItem(STORAGE_KEY_API);
+    updateStatusPill();
+  });
+  dom.apiKeyInput.addEventListener("blur", () => { if (state.apiKey) showToastKey("keySaved"); });
+  dom.toggleKeyVisBtn.addEventListener("click", () => { dom.apiKeyInput.type = dom.apiKeyInput.type === "password" ? "text" : "password"; });
+  dom.clearKeyBtn.addEventListener("click", () => { state.apiKey = ""; dom.apiKeyInput.value = ""; localStorage.removeItem(STORAGE_KEY_API); updateStatusPill(); showToastKey("keyCleared"); });
+  dom.modelSelect.addEventListener("change", () => { state.model = dom.modelSelect.value; localStorage.setItem(STORAGE_KEY_MODEL, state.model); });
+
+  dom.tabEdit.addEventListener("click", () => { stopSpeaking(); state.mode = "edit"; updateModeUI(); });
+  const enterPractice = () => { state.mode = "practice"; state.addPinMode = false; state.practiceCompleted = false; state.practiceIdx = 0; clearPracticeFeedback(); updateModeUI(); resizeAndDrawCanvas(); if (state.autoSpeak && state.steps.length) speakStep(0); };
+  dom.tabPractice.addEventListener("click", enterPractice);
+  dom.enterPracticeQuickBtn.addEventListener("click", enterPractice);
+  dom.addPinModeBtn.addEventListener("click", () => { state.addPinMode = !state.addPinMode; updateModeUI(); resizeAndDrawCanvas(); });
+
+  dom.showArrowsCheck.addEventListener("change", () => { state.showArrows = dom.showArrowsCheck.checked; drawCanvas(); });
+  dom.showTagsCheck.addEventListener("change", () => { state.showTags = dom.showTagsCheck.checked; drawCanvas(); });
+  dom.speakAllBtn.addEventListener("click", speakAllSteps);
+  dom.stopSpeakBtn.addEventListener("click", stopSpeaking);
+  dom.autoSpeakCheck.addEventListener("change", () => { state.autoSpeak = dom.autoSpeakCheck.checked; });
+  dom.ttsRateSlider.addEventListener("input", () => { state.ttsRate = parseFloat(dom.ttsRateSlider.value); dom.ttsRateLabel.textContent = state.ttsRate.toFixed(2) + "x"; });
+
+  dom.prevStepBtn.addEventListener("click", () => goPracticeStep(state.practiceCompleted ? state.steps.length - 1 : state.practiceIdx - 1));
+  dom.nextStepBtn.addEventListener("click", () => {
+    if (!state.steps.length) return;
+    if (state.practiceIdx < state.steps.length - 1) goPracticeStep(state.practiceIdx + 1);
+    else { state.practiceCompleted = true; setPracticeFeedbackKey("tapDone", [], "#86efac"); renderPracticeCard(); drawCanvas(0); if (state.autoSpeak) speakText(t("allDoneDesc")); }
+  });
+  dom.readCurrentBtn.addEventListener("click", () => { if (state.practiceCompleted) speakText(t("allDoneDesc")); else speakStep(state.practiceIdx); });
+  dom.restartPracticeBtn.addEventListener("click", () => goPracticeStep(0));
+
+  window.addEventListener("keydown", (e) => {
+    if (state.mode !== "practice") return;
+    const tag = (e.target?.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); dom.nextStepBtn.click(); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); dom.prevStepBtn.click(); }
+    else if (e.key.toLowerCase() === "r") { dom.readCurrentBtn.click(); }
+  });
+
+  dom.exportCardBtn.addEventListener("click", exportFullGuideCardPNG);
+  dom.exportPhotoBtn.addEventListener("click", exportAnnotatedPhotoOnly);
+  window.addEventListener("resize", () => { if (state.imageObj) resizeAndDrawCanvas(); autoSizeAllTextareas(); });
+
+  applyLanguage();
+  loadPreset("washer", false);
+})();</script>
+</body>
+</html>
